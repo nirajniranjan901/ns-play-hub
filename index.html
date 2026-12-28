@@ -1,1 +1,93 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NS PLAY HUB</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101010;color:white;font-family:Arial,sans-serif}
+header{background:#1b1b1b;padding:18px;display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #e52222}
+.logo{font-size:23px;font-weight:bold}
+.logo span{color:#ff3030}
+nav a{color:white;text-decoration:none;margin-left:12px;font-size:13px}
+.hero{text-align:center;padding:55px 15px;background:linear-gradient(140deg,#290000,#101010 65%)}
+.hero h1{font-size:34px;margin:5px}
+.hero h1 span{color:#ff3030}
+.hero p{color:#ccc}
+.btn{background:#e52222;color:white;border:0;padding:13px 22px;border-radius:7px;font-weight:bold}
+section{padding:22px 15px}
+h2{border-left:4px solid #e52222;padding-left:10px}
+.games{display:grid;grid-template-columns:repeat(2,1fr);gap:13px}
+.game{background:#202020;border:1px solid #444;border-radius:12px;padding:18px 10px;text-align:center}
+.game .emoji{font-size:42px}
+.game h3{margin:10px 0}
+.game button{background:#e52222;color:white;border:0;padding:10px 20px;border-radius:6px}
+#playArea{background:#202020;padding:18px;border-radius:12px;text-align:center;min-height:150px}
+footer{text-align:center;color:#aaa;padding:25px;border-top:1px solid #444}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">NS <span>PLAY HUB</span></div>
+<nav><a href="#">Home</a><a href="#games">Games</a></nav>
+</header>
+<div class="hero">
+<h1>PLAY. <span>COMPETE.</span> WIN.</h1>
+<p>Welcome to your ultimate gaming world!</p>
+<button class="btn" onclick="document.getElementById('games').scrollIntoView()">EXPLORE GAMES</button>
+</div>
+<section id="games">
+<h2>🎮 Popular Games</h2>
+<div class="games">
+<div class="game"><div class="emoji">🐍</div><h3>Snake Game</h3><button onclick="startSnake()">Play Now</button></div>
+<div class="game"><div class="emoji">✊</div><h3>Rock Paper Scissors</h3><button onclick="startRPS()">Play Now</button></div>
+<div class="game"><div class="emoji">❌</div><h3>Tic Tac Toe</h3><button onclick="startTic()">Play Now</button></div>
+<div class="game"><div class="emoji">🧠</div><h3>Guess Number</h3><button onclick="startGuess()">Play Now</button></div>
+</div>
+</section>
+<section>
+<h2>🕹️ Play Area</h2>
+<div id="playArea">Choose any game above to start playing!</div>
+</section>
+<footer>© 2026 NS PLAY HUB | Play More. Enjoy More.</footer>
+<script>
+const area=document.getElementById('playArea');
+function startRPS(){
+area.innerHTML='<h3>Rock Paper Scissors</h3><button onclick="rps(0)">✊ Rock</button> <button onclick="rps(1)">✋ Paper</button> <button onclick="rps(2)">✌️ Scissors</button><p id="result"></p>';
+}
+function rps(n){
+let c=Math.floor(Math.random()*3);
+let names=['Rock','Paper','Scissors'];
+let msg=n===c?'Draw!':(n-c+3)%3===1?'You Win!':'Computer Wins!';
+document.getElementById('result').textContent='You: '+names[n]+' | Computer: '+names[c]+' | '+msg;
+}
+function startGuess(){
+let answer=Math.floor(Math.random()*10)+1;
+area.innerHTML='<h3>Guess Number (1-10)</h3><input id="guess" type="number" min="1" max="10"><button onclick="checkGuess()">Check</button><p id="result"></p>';
+window.checkGuess=()=>{let n=Number(document.getElementById('guess').value);document.getElementById('result').textContent=n===answer?'🎉 Correct! You Win!':n<answer?'Try a bigger number!':'Try a smaller number!';};
+}
+function startTic(){
+let board=['','','','','','','','',''],turn='X';
+area.innerHTML='<h3>Tic Tac Toe</h3><div id="board" style="display:grid;grid-template-columns:repeat(3,65px);justify-content:center;gap:5px"></div><p id="result"></p><button onclick="startTic()">Restart</button>';
+let b=document.getElementById('board');
+board.forEach((v,i)=>{let x=document.createElement('button');x.textContent=v;x.style='height:65px;font-size:25px;background:#e52222;color:white;border:0';x.onclick=()=>{if(board[i]||document.getElementById('result').textContent)return;board[i]=turn;x.textContent=turn;let wins=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];if(wins.some(w=>w.every(j=>board[j]===turn)))document.getElementById('result').textContent=turn+' Wins!';else if(board.every(Boolean))document.getElementById('result').textContent='Draw!';else turn=turn==='X'?'O':'X';};b.appendChild(x);});
+}
+function startSnake(){
+area.innerHTML='<h3>Snake Game</h3><p>Use arrow buttons to move the snake. Eat the red food!</p><canvas id="snake" width="300" height="300" style="background:#080808;max-width:100%"></canvas><p id="score">Score: 0</p><div><button onclick="change(0,-1)">⬆️</button><br><button onclick="change(-1,0)">⬅️</button> <button onclick="change(0,1)">⬇️</button> <button onclick="change(1,0)">➡️</button></div>';
+let cv=document.getElementById('snake'),ctx=cv.getContext('2d'),s=[{x:7,y:7}],d={x:1,y:0},food={x:12,y:7},score=0,alive=true;
+window.change=(x,y)=>{if(x!==-d.x||y!==-d.y)d={x,y};};
+let timer=setInterval(()=>{
+if(!alive){clearInterval(timer);return;}
+let h={x:s[0].x+d.x,y:s[0].y+d.y};
+if(h.x<0||h.x>=15||h.y<0||h.y>=15||s.some(p=>p.x===h.x&&p.y===h.y)){alive=false;ctx.fillStyle='white';ctx.fillText('GAME OVER',105,150);return;}
+s.unshift(h);
+if(h.x===food.x&&h.y===food.y){score++;food={x:Math.floor(Math.random()*15),y:Math.floor(Math.random()*15)};document.getElementById('score').textContent='Score: '+score;}else s.pop();
+ctx.fillStyle='#080808';ctx.fillRect(0,0,300,300);ctx.fillStyle='red';ctx.fillRect(food.x*20,food.y*20,18,18);ctx.fillStyle='#00dd66';s.forEach(p=>ctx.fillRect(p.x*20,p.y*20,18,18));
+},180);
+}
+</script>
+</body>
+</html>
+
