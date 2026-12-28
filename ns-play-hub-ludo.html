@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NS PLAY HUB — Ludo</title>
+<style>
+:root{--bg:#101827;--panel:#182438;--ink:#f7f8fc;--muted:#aab6ca;--red:#ed4b58;--green:#20b978;--yellow:#f4c542;--blue:#4388f5}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,#263b5b,#101827 58%);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;display:flex;justify-content:center;padding:20px}
+.app{width:min(100%,780px)}header{text-align:center;margin:4px 0 16px}header .brand{font-size:13px;letter-spacing:3px;color:#8fb7ff;font-weight:800}h1{font-size:clamp(28px,6vw,42px);margin:4px 0 2px;letter-spacing:1px}header p{margin:0;color:var(--muted);font-size:14px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:16px;align-items:start}
+.board-wrap{background:#fff;padding:10px;border-radius:22px;box-shadow:0 18px 50px #0007}
+canvas{display:block;width:100%;height:auto;border-radius:12px;touch-action:manipulation}
+.panel{background:linear-gradient(160deg,#1c2b43,#141f31);border:1px solid #ffffff18;border-radius:20px;padding:16px;box-shadow:0 15px 35px #0004}
+.turn{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px}.dot{width:14px;height:14px;border-radius:50%;background:var(--red);box-shadow:0 0 0 4px #ffffff17}
+.status{color:var(--muted);font-size:13px;line-height:1.45;margin:12px 0}
+.dice{width:82px;height:82px;margin:14px auto;border-radius:18px;background:#fff;color:#172033;display:grid;place-items:center;font-size:50px;font-weight:900;box-shadow:inset 0 -5px 0 #d5dbe5,0 8px 18px #0004}
+button{width:100%;border:0;border-radius:13px;padding:13px 12px;font-weight:800;font-size:15px;cursor:pointer;color:#101827;background:linear-gradient(135deg,#ffe27a,#f5b82e);box-shadow:0 5px 0 #b47d12;transition:transform .1s}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #b47d12}button:disabled{opacity:.45;cursor:not-allowed}
+.players{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:15px}
+.player{padding:9px;border-radius:11px;background:#ffffff0b;border:1px solid #ffffff12;font-size:12px;color:var(--muted)}
+.player strong{display:block;color:white;font-size:13px;margin-bottom:3px}.player.active{outline:2px solid #fff8;background:#ffffff18}
+.rules{font-size:12px;line-height:1.55;color:var(--muted);margin-top:16px}.rules b{color:#fff}
+.bottom{display:flex;gap:8px;margin-top:12px}.bottom button{font-size:12px;padding:10px;background:#31435e;color:#fff;box-shadow:none}
+@media(max-width:650px){body{padding:12px}.layout{grid-template-columns:1fr}.panel{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center}.panel .turn,.panel .status{grid-column:1/-1}.dice{margin:0 auto}.panel>button{align-self:center}.players,.rules,.bottom{grid-column:1/-1}.players{margin-top:6px}.rules{margin-top:4px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div class="brand">NS PLAY HUB</div><h1>🎲 LUDO</h1><p>Classic 4-player board game · Pass & Play</p></header>
+<div class="layout">
+ <div class="board-wrap"><canvas id="board" width="750" height="750" aria-label="Ludo board"></canvas></div>
+ <aside class="panel">
+  <div class="turn"><span class="dot" id="turnDot"></span><span id="turnName">Red's turn</span></div>
+  <div class="status" id="status">Roll the dice to start. You need a 6 to bring a token out.</div>
+  <div class="dice" id="dice">⚀</div>
+  <button id="roll">ROLL DICE</button>
+  <div class="players" id="players"></div>
+  <div class="rules"><b>How to play</b><br>• Roll a 6 to bring a token out.<br>• Tap a glowing token to move it.<br>• Capture opponents by landing on them.<br>• Reach the centre with an exact roll. First to finish all 4 tokens wins.</div>
+  <div class="bottom"><button id="newGame">New game</button><button id="sound">Sound: On</button></div>
+ </aside>
+</div>
+</div>
+<script>
+(()=>{
+const canvas=document.getElementById('board'),ctx=canvas.getContext('2d');
+const N=15,S=50,colors=['#ed4b58','#20b978','#f4c542','#4388f5'];
+const names=['Red','Green','Yellow','Blue'];
+const starts=[0,13,26,39],safe=[0,8,13,21,26,34,39,47];
+const paths=[
+ [[6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[0,7],[0,8],[1,8],[2,8],[3,8],[4,8],[5,8],[6,9],[6,10],[6,11],[6,12],[6,13],[6,14],[7,14],[8,14],[8,13],[8,12],[8,11],[8,10],[8,9],[9,8],[10,8],[11,8],[12,8],[13,8],[14,8],[14,7],[14,6],[13,6],[12,6],[11,6],[10,6],[9,6],[8,5],[8,4],[8,3],[8,2],[8,1],[8,0],[7,0],[6,0]],
+];
+const track=[]; // 52 shared route cells, clockwise
+for(let i=0;i<52;i++) track.push(paths[0][i]);
+const homes=[
+ [[1,1],[1,4],[4,1],[4,4]],
+ [[1,10],[1,13],[4,10],[4,13]],
+ [[10,10],[10,13],[13,10],[13,13]],
+ [[10,1],[10,4],[13,1],[13,4]]
+];
+const lanes=[
+ [[7,1],[7,2],[7,3],[7,4],[7,5],[7,6]],
+ [[1,7],[2,7],[3,7],[4,7],[5,7],[6,7]],
+ [[7,13],[7,12],[7,11],[7,10],[7,9],[7,8]],
+ [[13,7],[12,7],[11,7],[10,7],[9,7],[8,7]]
+];
+let players,turn,rollValue,rolled,finished,soundOn=true,audio;
+function reset(){players=names.map((n,i)=>({name:n,color:colors[i],tokens:[-1,-1,-1,-1]}));turn=0;rollValue=null;rolled=false;finished=false;document.getElementById('dice').textContent='⚀';setStatus('Roll the dice. You need a 6 to bring a token out.');document.getElementById('roll').disabled=false;render()}
+function cell(x,y,color,stroke='#cbd2dc'){ctx.fillStyle=color;ctx.fillRect(x*S,y*S,S,S);ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.strokeRect(x*S,y*S,S,S)}
+function drawBase(x,y,color){ctx.fillStyle=color;ctx.fillRect(x*S,y*S,6*S,6*S);ctx.fillStyle='#fff';ctx.fillRect((x+1)*S+5,(y+1)*S+5,4*S-10,4*S-10);for(let i=0;i<4;i++){let [hx,hy]=homes[baseIndex(x,y)][i];ctx.beginPath();ctx.fillStyle=color;ctx.arc((hx+.5)*S,(hy+.5)*S,13,0,Math.PI*2);ctx.fill()}}
+function baseIndex(x,y){if(x===0&&y===0)return 0;if(x===9&&y===0)return 1;if(x===9&&y===9)return 2;return 3}
+function drawBoard(){
+ ctx.clearRect(0,0,750,750);ctx.fillStyle='#fff';ctx.fillRect(0,0,750,750);
+ // four home quadrants
+ const bases=[[0,0,0],[9,0,1],[9,9,2],[0,9,3]];
+ bases.forEach(([x,y,i])=>{ctx.fillStyle=colors[i];ctx.fillRect(x*S,y*S,6*S,6*S);ctx.fillStyle='#fff';ctx.fillRect((x+1)*S+5,(y+1)*S+5,4*S-10,4*S-10);for(let k=0;k<4;k++){let [hx,hy]=homes[i][k];ctx.beginPath();ctx.fillStyle=colors[i]+'22';ctx.strokeStyle=colors[i];ctx.lineWidth=3;ctx.arc((hx+.5)*S,(hy+.5)*S,17,0,Math.PI*2);ctx.fill();ctx.stroke()}});
+ // track cells
+ track.forEach(([x,y],i)=>{cell(x,y,'#fff');if(starts.includes(i)){ctx.fillStyle=colors[starts.indexOf(i)];ctx.fillRect(x*S,y*S,S,S)}});
+ // safe markers
+ safe.forEach(i=>{let [x,y]=track[i];ctx.fillStyle='#e9edf3';ctx.beginPath();ctx.arc((x+.5)*S,(y+.5)*S,11,0,Math.PI*2);ctx.fill();ctx.fillStyle='#8c98aa';ctx.font='bold 14px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('★',(x+.5)*S,(y+.5)*S)});
+ // home lanes
+ lanes.forEach((lane,i)=>lane.forEach(([x,y],j)=>cell(x,y,j===5?colors[i]:colors[i]+'55')));
+ // centre triangles
+ ctx.beginPath();ctx.moveTo(6*S,6*S);ctx.lineTo(9*S,6*S);ctx.lineTo(7.5*S,7.5*S);ctx.closePath();ctx.fillStyle=colors[0];ctx.fill();
+ ctx.beginPath();ctx.moveTo(9*S,6*S);ctx.lineTo(9*S,9*S);ctx.lineTo(7.5*S,7.5*S);ctx.closePath();ctx.fillStyle=colors[1];ctx.fill();
+ ctx.beginPath();ctx.moveTo(9*S,9*S);ctx.lineTo(6*S,9*S);ctx.lineTo(7.5*S,7.5*S);ctx.closePath();ctx.fillStyle=colors[2];ctx.fill();
+ ctx.beginPath();ctx.moveTo(6*S,9*S);ctx.lineTo(6*S,6*S);ctx.lineTo(7.5*S,7.5*S);ctx.closePath();ctx.fillStyle=colors[3];ctx.fill();
+ ctx.strokeStyle='#b9c2cf';ctx.lineWidth=2;ctx.strokeRect(0,0,750,750);
+}
+function pos(p,t){if(t<0){let [x,y]=homes[p][0];return [(x+.5)*S,(y+.5)*S]}if(t<52){let idx=(starts[p]+t)%52,[x,y]=track[idx];return [(x+.5)*S,(y+.5)*S]}let [x,y]=lanes[p][t-52];return [(x+.5)*S,(y+.5)*S]}
+function legal(p,k){let t=players[p].tokens[k];if(t===57)return false;if(t===-1)return rollValue===6;return t+rollValue<=57}
+function drawTokens(){
+ players.forEach((pl,p)=>pl.tokens.forEach((t,k)=>{let [x,y];if(t===-1){[x,y]=homes[p][k];x=(x+.5)*S;y=(y+.5)*S}else [x,y]=pos(p,t);
+ let can=rolled&&p===turn&&legal(p,k);ctx.beginPath();ctx.arc(x,y,can?16:13,0,Math.PI*2);ctx.fillStyle=pl.color;ctx.fill();ctx.lineWidth=can?5:3;ctx.strokeStyle=can?'#171c27':'#fff';ctx.stroke();ctx.beginPath();ctx.arc(x-4,y-4,4,0,Math.PI*2);ctx.fillStyle='#ffffff99';ctx.fill();
+ if(can){ctx.beginPath();ctx.arc(x,y,21,0,Math.PI*2);ctx.strokeStyle='#111827';ctx.lineWidth=2;ctx.stroke()}
+ }));
+}
+function render(){drawBoard();drawTokens();updatePanel()}
+function updatePanel(){document.getElementById('turnName').textContent=finished?'Game over':names[turn]+"'s turn";document.getElementById('turnDot').style.background=colors[turn];document.getElementById('players').innerHTML=players.map((p,i)=>`<div class="player ${i===turn&&!finished?'active':''}"><strong><span style="color:${p.color}">●</span> ${p.name}</strong>${p.tokens.filter(t=>t===57).length}/4 home</div>`).join('')}
+function setStatus(s){document.getElementById('status').textContent=s}
+function playTone(freq=440){if(!soundOn)return;try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();let o=audio.createOscillator(),g=audio.createGain();o.connect(g);g.connect(audio.destination);o.frequency.value=freq;g.gain.setValueAtTime(.07,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.12);o.start();o.stop(audio.currentTime+.12)}catch(e){}}
+function nextTurn(extra=false){rolled=false;rollValue=null;if(!extra)turn=(turn+1)%4;document.getElementById('roll').disabled=false;render()}
+document.getElementById('roll').onclick=()=>{if(finished||rolled)return;rollValue=Math.floor(Math.random()*6)+1;rolled=true;document.getElementById('dice').textContent=['','⚀','⚁','⚂','⚃','⚄','⚅'][rollValue];playTone(320+rollValue*55);
+ let moves=players[turn].tokens.map((_,k)=>legal(turn,k)?k:-1).filter(k=>k>=0);
+ if(!moves.length){setStatus(rollValue===6?'No legal move. Roll again!':'No legal move. Turn passes.');setTimeout(()=>nextTurn(rollValue===6),900)}
+ else setStatus(moves.length===1?'Tap the glowing token to move.':'Choose one of your glowing tokens.');render()};
+canvas.addEventListener('click',e=>{if(!rolled||finished)return;let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*750/r.width,y=(e.clientY-r.top)*750/r.height;let candidates=[];
+ players[turn].tokens.forEach((t,k)=>{if(!legal(turn,k))return;let px,py;if(t===-1){[px,py]=homes[turn][k];px=(px+.5)*S;py=(py+.5)*S}else [px,py]=pos(turn,t);let d=Math.hypot(x-px,y-py);if(d<27)candidates.push({k,d})});
+ if(!candidates.length)return;let k=candidates.sort((a,b)=>a.d-b.d)[0].k;move(k)});
+function move(k){let pl=players[turn],old=pl.tokens[k];pl.tokens[k]=old===-1?0:old+rollValue;let captured=false,land=pl.tokens[k];
+ if(land>=0&&land<52){let idx=(starts[turn]+land)%52;if(!safe.includes(idx)){players.forEach((other,p)=>{if(p===turn)return;other.tokens=other.tokens.map(t=>{if(t>=0&&t<52&&(starts[p]+t)%52===idx){captured=true;return -1}return t})})}}
+ let won=pl.tokens.every(t=>t===57);if(won){finished=true;setStatus(pl.name+' wins the game! 🎉');document.getElementById('roll').disabled=true}
+ else if(rollValue===6||captured||pl.tokens[k]===57){setStatus(captured?'Captured a token! Roll again.':pl.tokens[k]===57?'Token reached home! Roll again.':'Great! You rolled a 6. Roll again.');rolled=false;rollValue=null;document.getElementById('roll').disabled=false;document.getElementById('dice').textContent='⚀'}
+ else{setStatus('Move complete. '+names[(turn+1)%4]+"'s turn.");nextTurn(false)}
+ playTone(620);render()}
+document.getElementById('newGame').onclick=reset;
+document.getElementById('sound').onclick=()=>{soundOn=!soundOn;document.getElementById('sound').textContent='Sound: '+(soundOn?'On':'Off')};
+reset();
+})();
+</script>
+</body></html>
