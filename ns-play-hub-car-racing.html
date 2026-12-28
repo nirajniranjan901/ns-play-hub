@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>NS PLAY HUB — Car Racing</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at top,#263b5b,#0d1524 65%);color:#f7f9ff;font-family:system-ui,Arial,sans-serif;display:flex;justify-content:center;padding:16px}
+.app{width:min(100%,560px)}header{text-align:center;margin:4px 0 14px}.brand{font-size:12px;letter-spacing:3px;color:#8fb7ff;font-weight:900}h1{margin:3px 0;font-size:clamp(27px,7vw,38px)}header p{margin:0;color:#aebbd0;font-size:13px}
+.hud{display:flex;justify-content:space-between;gap:8px;margin-bottom:10px}.stat{flex:1;background:#1b2940;border:1px solid #ffffff18;border-radius:13px;padding:9px 12px;text-align:center}.stat small{display:block;color:#9eacc2;font-size:11px}.stat strong{font-size:20px}
+.gamebox{background:#1b2940;padding:8px;border-radius:20px;box-shadow:0 18px 45px #0007;border:1px solid #ffffff1c}
+canvas{display:block;width:100%;height:auto;border-radius:13px;background:#252b34;touch-action:none}
+.actions{display:flex;gap:9px;margin-top:12px}.actions button,.control{border:0;border-radius:13px;padding:12px;font-weight:850;font-size:14px;cursor:pointer;color:#111b2b;background:linear-gradient(135deg,#ffe27a,#f5b82e);box-shadow:0 4px 0 #b47d12}.actions button{flex:1}.actions .secondary{background:#344763;color:#fff;box-shadow:none}
+.controls{display:flex;justify-content:center;gap:22px;margin:13px 0 6px}.control{width:76px;height:58px;font-size:25px;touch-action:none;user-select:none}
+.help{text-align:center;color:#aebbd0;font-size:12px;line-height:1.5;margin-top:9px}
+.overlay{position:relative}.message{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;background:#08111dcc;border-radius:13px;padding:20px}.message h2{font-size:28px;margin:0 0 6px}.message p{margin:0 0 16px;color:#d5deed}.message button{border:0;border-radius:12px;padding:12px 24px;font-weight:900;background:#ffd45c;color:#142033}
+@media(min-width:650px){.controls{display:none}}
+</style>
+</head>
+<body>
+<main class="app">
+<header><div class="brand">NS PLAY HUB</div><h1>🏎️ CAR RACING</h1><p>Dodge the traffic · Beat your best score</p></header>
+<div class="hud">
+ <div class="stat"><small>SCORE</small><strong id="score">0</strong></div>
+ <div class="stat"><small>BEST</small><strong id="best">0</strong></div>
+ <div class="stat"><small>SPEED</small><strong id="speed">1x</strong></div>
+</div>
+<div class="gamebox">
+ <div class="overlay">
+  <canvas id="game" width="420" height="680" aria-label="Car racing game"></canvas>
+  <div class="message" id="overlay"><h2>READY TO RACE?</h2><p>Use ← → keys or touch controls to dodge traffic.</p><button id="start">START RACE</button></div>
+ </div>
+ <div class="controls">
+  <button class="control" id="left" aria-label="Move left">◀</button>
+  <button class="control" id="right" aria-label="Move right">▶</button>
+ </div>
+ <div class="actions"><button id="pause" class="secondary">PAUSE</button><button id="restart">RESTART</button></div>
+</div>
+<div class="help">Desktop: Arrow keys / A and D &nbsp; • &nbsp; Mobile: use ◀ ▶ buttons<br>Stay on the road and avoid other cars.</div>
+</main>
+<script>
+(()=>{
+const c=document.getElementById('game'),g=c.getContext('2d'),W=c.width,H=c.height;
+const lanes=[105,210,315],road={left:48,right:372};
+let car={lane:1,x:lanes[1],y:555},traffic=[],score=0,best=0,speed=1,frame=0,running=false,paused=false,over=false,keys={};
+const $=id=>document.getElementById(id);
+try{best=Number(localStorage.getItem('nsRaceBest')||0)}catch(e){}
+$('best').textContent=best;
+function rounded(x,y,w,h,r,color){g.fillStyle=color;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
+function drawCar(x,y,color,player=false){
+ // tyres
+ rounded(x-25,y+12,8,24,3,'#111');rounded(x+17,y+12,8,24,3,'#111');
+ rounded(x-25,y-25,8,22,3,'#111');rounded(x+17,y-25,8,22,3,'#111');
+ rounded(x-19,y-31,38,66,9,color);
+ rounded(x-14,y-20,28,18,5,player?'#bdeaff':'#c8e7ff');
+ rounded(x-14,y+8,28,13,4,player?'#164f72':'#263b50');
+ g.fillStyle='#fff2a6';g.fillRect(x-16,y-29,8,4);g.fillRect(x+8,y-29,8,4);
+ g.fillStyle='#ff5252';g.fillRect(x-16,y+28,7,4);g.fillRect(x+9,y+28,7,4);
+}
+function background(){
+ g.fillStyle='#267346';g.fillRect(0,0,W,H);
+ g.fillStyle='#343b45';g.fillRect(road.left,0,road.right-road.left,H);
+ g.fillStyle='#f5f1dc';g.fillRect(road.left+5,0,5,H);g.fillRect(road.right-10,0,5,H);
+ g.fillStyle='#d5d8dd';for(let x of [158,263]){for(let y=-50+(frame*speed*5)%100;y<H;y+=100)g.fillRect(x-3,y,6,52)}
+ // roadside details
+ for(let y=-30+(frame*speed*3)%90;y<H;y+=90){g.fillStyle='#f3f3f3';g.fillRect(18,y,12,22);g.fillRect(390,y+40,12,22);g.fillStyle='#e84c55';g.fillRect(18,y,12,7);g.fillRect(390,y+40,12,7)}
+}
+function render(){
+ background();
+ traffic.forEach(t=>drawCar(t.x,t.y,t.color));
+ drawCar(car.x,car.y,'#20a7f5',true);
+ // subtle vignette
+ let grd=g.createLinearGradient(0,0,0,H);grd.addColorStop(0,'#00000012');grd.addColorStop(1,'#00000035');g.fillStyle=grd;g.fillRect(0,0,W,H);
+}
+function updateHud(){$('score').textContent=score;$('best').textContent=best;$('speed').textContent=speed.toFixed(1)+'x'}
+function spawn(){let lane=Math.floor(Math.random()*3);if(traffic.some(t=>t.lane===lane&&t.y<145))return;let palette=['#e84c55','#f2b632','#8d6ce8','#e8edf5'];traffic.push({lane,x:lanes[lane],y:-45,color:palette[Math.floor(Math.random()*palette.length)],passed:false})}
+function endGame(){running=false;over=true;if(score>best){best=score;try{localStorage.setItem('nsRaceBest',best)}catch(e){}}updateHud();$('overlay').style.display='flex';$('overlay').innerHTML=`<h2>RACE OVER!</h2><p>Your score: <b>${score}</b> · Best: <b>${best}</b></p><button id="again">RACE AGAIN</button>`;$('again').onclick=start}
+function tick(){
+ if(!running||paused)return;
+ frame++;if(frame%Math.max(28,68-Math.floor(score/5))===0)spawn();
+ speed=Math.min(2.7,1+score/100);
+ traffic.forEach(t=>{t.y+=4.2*speed;if(!t.passed&&t.y>car.y+40){t.passed=true;score+=1}});
+ traffic=traffic.filter(t=>t.y<H+60);
+ for(const t of traffic){if(t.lane===car.lane&&Math.abs(t.y-car.y)<51){endGame();render();return}}
+ if(keys.left&&car.lane>0){car.lane--;keys.left=false}
+ if(keys.right&&car.lane<2){car.lane++;keys.right=false}
+ car.x=lanes[car.lane];updateHud();render();requestAnimationFrame(tick)
+}
+function start(){traffic=[];score=0;speed=1;frame=0;car.lane=1;car.x=lanes[1];running=true;paused=false;over=false;$('overlay').style.display='none';$('pause').textContent='PAUSE';updateHud();render();requestAnimationFrame(tick)}
+function move(dir){if(!running||paused)return;car.lane=Math.max(0,Math.min(2,car.lane+dir));car.x=lanes[car.lane];render()}
+function pause(){if(!running)return;paused=!paused;$('pause').textContent=paused?'RESUME':'PAUSE';if(!paused)requestAnimationFrame(tick)}
+$('start').onclick=start;$('restart').onclick=start;$('pause').onclick=pause;
+$('left').addEventListener('pointerdown',e=>{e.preventDefault();move(-1)});$('right').addEventListener('pointerdown',e=>{e.preventDefault();move(1)});
+window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','a','d','A','D',' '].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A')move(-1);if(e.key==='ArrowRight'||e.key==='d'||e.key==='D')move(1);if(e.key===' '&&running)pause()});
+render();updateHud();
+})();
+</script>
+</body></html>
