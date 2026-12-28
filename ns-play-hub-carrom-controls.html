@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>NS PLAY HUB - Carrom</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101827;color:#fff;font-family:Arial,sans-serif;text-align:center}
+header{padding:14px 10px;background:#172338}h1{font-size:22px;margin:0;color:#ffd36a}p{margin:7px 0;font-size:13px;color:#d7e0ee}
+.wrap{max-width:720px;margin:auto;padding:12px}
+.panel{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin:10px 0}
+button,select{border:0;border-radius:10px;padding:10px 13px;font-weight:bold;background:#ffd36a;color:#192235}
+button:active{transform:scale(.97)}.stat{background:#24334b;border-radius:10px;padding:9px 12px;font-size:14px}
+canvas{width:100%;max-width:620px;height:auto;display:block;margin:10px auto;border-radius:16px;touch-action:none;background:#d9a45e;box-shadow:0 8px 25px #0008}
+.settings{background:#1b2940;border-radius:14px;padding:12px;margin:12px auto;max-width:620px;text-align:left}
+.settings h3{margin:0 0 10px;color:#ffd36a}.setting{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:10px 0;font-size:14px}.setting input{width:48%}
+small{color:#cbd5e1;display:block;line-height:1.5}
+</style>
+</head>
+<body>
+<header><h1>NS PLAY HUB • CARROM</h1><p>2 Player Local Carrom</p></header>
+<div class="wrap">
+ <div class="panel"><span class="stat" id="turn">Player 1 turn</span><span class="stat" id="score">P1: 0 | P2: 0</span><button id="reset">New Game</button></div>
+ <canvas id="board" width="600" height="600"></canvas>
+ <div class="settings">
+  <h3>Control Settings</h3>
+  <div class="setting"><label for="style">Control style</label><select id="style"><option>Drag & Release</option></select></div>
+  <div class="setting"><label for="speed">Shot speed</label><select id="speed"><option value=".75">Slow</option><option value="1" selected>Medium</option><option value="1.25">Fast</option></select></div>
+  <div class="setting"><label for="sensitivity">Shot sensitivity <b id="sensVal">60%</b></label><input id="sensitivity" type="range" min="20" max="100" value="60"></div>
+  <div class="setting"><label for="power">Maximum power <b id="powerVal">100%</b></label><input id="power" type="range" min="40" max="100" value="100"></div>
+  <small>Striker ko apni baseline par touch karke peeche kheecho, aim set karo aur ungli chhod do. Jitna zyada kheechoge, shot utna powerful hoga.</small>
+ </div>
+ <p id="message">Striker ko touch karke drag karein aur release karein.</p>
+</div>
+<script>
+const c=document.getElementById('board'),ctx=c.getContext('2d'),turnEl=document.getElementById('turn'),scoreEl=document.getElementById('score'),msg=document.getElementById('message');
+const speedEl=document.getElementById('speed'),sensEl=document.getElementById('sensitivity'),powerEl=document.getElementById('power');
+let pieces=[],player=1,scores=[0,0],drag=null,shotMade=false;
+const pockets=[[48,48],[552,48],[48,552],[552,552]],R=13,SR=17;
+function makeGame(){pieces=[];player=1;scores=[0,0];shotMade=false;
+ pieces.push({x:300,y:490,vx:0,vy:0,r:SR,type:'striker',color:'#f4c542'});
+ const colors=['#202020','#f5f0df','#202020','#f5f0df','#202020','#f5f0df','#202020','#f5f0df','#202020','#f5f0df'];
+ for(let i=0;i<9;i++){let a=i*Math.PI*2/9;pieces.push({x:300+Math.cos(a)*29,y:300+Math.sin(a)*29,r:R,vx:0,vy:0,type:'coin',color:colors[i]});}
+ pieces.push({x:300,y:300,r:R,vx:0,vy:0,type:'queen',color:'#d92e45'});
+ updateLabels();msg.textContent='Player 1: striker ko drag karke shot lagayein.';draw();}
+function updateLabels(){turnEl.textContent='Player '+player+' turn';scoreEl.textContent=`P1: ${scores[0]} | P2: ${scores[1]}`;}
+function draw(){ctx.clearRect(0,0,600,600);ctx.fillStyle='#b8793f';ctx.fillRect(0,0,600,600);ctx.fillStyle='#e7bd7b';ctx.fillRect(28,28,544,544);
+ ctx.strokeStyle='#6b351c';ctx.lineWidth=5;ctx.strokeRect(42,42,516,516);
+ pockets.forEach(([x,y])=>{ctx.beginPath();ctx.arc(x,y,25,0,Math.PI*2);ctx.fillStyle='#191919';ctx.fill();});
+ ctx.strokeStyle='#9a4d27';ctx.lineWidth=3;ctx.beginPath();ctx.arc(300,300,66,0,Math.PI*2);ctx.stroke();
+ ctx.beginPath();ctx.arc(300,300,8,0,Math.PI*2);ctx.stroke();
+ [110,490].forEach(y=>{ctx.strokeStyle='#a23e25';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(115,y);ctx.lineTo(485,y);ctx.stroke();ctx.beginPath();ctx.arc(300,y,45,0,Math.PI*2);ctx.stroke();});
+ pieces.forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle=p.color;ctx.fill();ctx.strokeStyle=p.type==='striker'?'#fff':'#68452b';ctx.lineWidth=2;ctx.stroke();ctx.beginPath();ctx.arc(p.x-3,p.y-4,p.r*.35,0,Math.PI*2);ctx.fillStyle='#ffffff55';ctx.fill();});
+ if(drag){ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.setLineDash([7,6]);ctx.beginPath();ctx.moveTo(drag.p.x,drag.p.y);ctx.lineTo(drag.x,drag.y);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.arc(drag.p.x,drag.p.y,5,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();}
+}
+function moving(){return pieces.some(p=>Math.abs(p.vx)+Math.abs(p.vy)>.12);}
+function physics(){let movingNow=false;
+ for(let p of pieces){p.x+=p.vx;p.y+=p.vy;p.vx*=.986;p.vy*=.986;if(Math.abs(p.vx)+Math.abs(p.vy)>.12)movingNow=true;else p.vx=p.vy=0;
+ if(p.x<p.r+28){p.x=p.r+28;p.vx=Math.abs(p.vx)*.8;}if(p.x>572-p.r){p.x=572-p.r;p.vx=-Math.abs(p.vx)*.8;}
+ if(p.y<p.r+28){p.y=p.r+28;p.vy=Math.abs(p.vy)*.8;}if(p.y>572-p.r){p.y=572-p.r;p.vy=-Math.abs(p.vy)*.8;}
+ }
+ for(let i=0;i<pieces.length;i++)for(let j=i+1;j<pieces.length;j++){let a=pieces[i],b=pieces[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),min=a.r+b.r;if(d&&d<min){let nx=dx/d,ny=dy/d,over=min-d;a.x-=nx*over/2;a.y-=ny*over/2;b.x+=nx*over/2;b.y+=ny*over/2;let rel=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;if(rel<0){let imp=-rel*.88;a.vx-=imp*nx;a.vy-=imp*ny;b.vx+=imp*nx;b.vy+=imp*ny;}}}
+ for(let i=pieces.length-1;i>=0;i--){let p=pieces[i],pocket=pockets.find(([x,y])=>Math.hypot(p.x-x,p.y-y)<25);if(pocket){if(p.type==='coin'||p.type==='queen'){scores[player-1]+=p.type==='queen'?3:1;pieces.splice(i,1);updateLabels();}else{p.x=300;p.y=player===1?490:110;p.vx=p.vy=0;}}}
+ if(!movingNow&&!moving()){if(shotMade){player=player===1?2:1;shotMade=false;updateLabels();msg.textContent='Player '+player+' ki turn. Striker drag karke shot lagayein.';}}
+ draw();if(moving())requestAnimationFrame(physics);
+}
+function pointerPos(e){let r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*600/r.width,y:(e.clientY-r.top)*600/r.height};}
+c.addEventListener('pointerdown',e=>{let pos=pointerPos(e),s=pieces.find(p=>p.type==='striker');if(!s||moving())return;if(Math.hypot(pos.x-s.x,pos.y-s.y)<50){drag={p:s,x:pos.x,y:pos.y};c.setPointerCapture(e.pointerId);}});
+c.addEventListener('pointermove',e=>{if(drag){let q=pointerPos(e);drag.x=q.x;drag.y=q.y;draw();}});
+c.addEventListener('pointerup',e=>{if(!drag)return;let dx=drag.p.x-drag.x,dy=drag.p.y-drag.y,dist=Math.min(130,Math.hypot(dx,dy));let sens=Number(sensEl.value)/60,cap=Number(powerEl.value)/100,spd=Number(speedEl.value);let force=Math.min(13,dist*.105*sens)*cap*spd;if(dist>5){drag.p.vx=dx/Math.max(1,Math.hypot(dx,dy))*force;drag.p.vy=dy/Math.max(1,Math.hypot(dx,dy))*force;shotMade=true;msg.textContent='Shot! Coins ko pocket karne ki koshish karein.';requestAnimationFrame(physics);}drag=null;draw();});
+document.getElementById('reset').onclick=makeGame;
+sensEl.oninput=()=>document.getElementById('sensVal').textContent=sensEl.value+'%';
+powerEl.oninput=()=>document.getElementById('powerVal').textContent=powerEl.value+'%';
+makeGame();
+</script>
+</body></html>
