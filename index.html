@@ -44,5 +44,10 @@ function candyTap(e){if(paused||candyOver)return;let rect=e.target.getBoundingCl
 function action(){if(current<0||paused)return;turn++;let msg='',points=10;switch(current){case 1:msg='Carrom striker shot!';points=5;break;case 2:msg='Jump! Coins collected!';break;case 3:msg='Engine acceleration!';points=15;break;case 4:points=Math.ceil(Math.random()*6);msg='Dice rolled '+points;break;case 5:msg='Runner jumped!';break;case 6:points=[0,1,2,4,6][Math.floor(Math.random()*5)];msg=points+' Runs!';break;case 7:points=20;msg='Nitro speed boost!';break;case 8:msg='Mission complete!';points=15;break;case 9:msg='Block cleared!';break}score+=points;beep(350+Math.random()*450);if(turn%5===0){msg+=' ⭐ Great streak!';beep(800,.2)}draw();updateMessage(msg)}
 document.getElementById('canvas').addEventListener('pointerdown',e=>{if(current===0)candyTap(e);else action()});
 </script>
-</body>
+</body> <div style="text-align:center;padding:20px">
+  <a href="temple-run-ns-play-hub.html"
+  style="display:inline-block;background:#e63946;color:white;padding:16px 25px;border-radius:15px;text-decoration:none;font-size:20px;font-weight:bold">
+  🌴 PLAY TEMPLE RUNNER 🎮
+  </a>
+</div>
 </html>
