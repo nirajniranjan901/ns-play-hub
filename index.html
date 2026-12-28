@@ -1,4 +1,5 @@
 
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,168 +8,179 @@
 <title>NS PLAY HUB</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#080910;color:white;font-family:Arial}
-header{text-align:center;padding:22px;background:linear-gradient(120deg,#260000,#101020,#310000)}
-header h1{color:#ff3030;font-size:30px;text-shadow:0 0 15px red}
+body{margin:0;background:#080914;color:white;font-family:Arial}
+header{text-align:center;padding:20px;background:linear-gradient(120deg,#380000,#101020,#500000)}
+header h1{color:#ff3434;font-size:30px;text-shadow:0 0 18px red}
 header p{color:#ddd}
-.controls{display:flex;justify-content:center;gap:10px;padding:12px;flex-wrap:wrap}
-button{border:1px solid #ff3838;background:#191923;color:white;padding:12px 17px;border-radius:12px;font-weight:bold}
-button:active{background:#b00000}
+.controls,.actions{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;padding:12px}
+button{background:#b90019;color:white;border:1px solid #ff5555;padding:12px 16px;border-radius:12px;font-weight:bold}
+button:active{transform:scale(.94)}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;padding:12px}
-.game{border:1px solid #393943;border-radius:16px;overflow:hidden;background:#171722}
-.game .pic{height:115px;display:flex;align-items:center;justify-content:center;font-size:54px;background:var(--bg)}
-.game h3{text-align:center;margin:10px 3px}
-.game button{display:block;margin:10px auto 13px;background:#b90000}
+.game{background:#191a27;border:1px solid #444;border-radius:16px;overflow:hidden}
+.pic{height:120px;display:grid;place-items:center;font-size:60px;background:var(--bg)}
+.game h3{text-align:center;font-size:16px}
+.game button{display:block;margin:10px auto}
 #screen{display:none;padding:12px}
 #screen h2{text-align:center}
-canvas{width:100%;height:350px;background:#111;border:2px solid #ff3030;border-radius:15px;touch-action:manipulation}
-.actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:12px}
-#message{text-align:center;color:#ffdf69;min-height:25px}
-.back{display:block;margin:10px auto}
+canvas{width:100%;height:auto;background:#111;border:2px solid #ff3333;border-radius:15px;touch-action:manipulation}
+#message{text-align:center;color:#ffe68a;min-height:30px;padding:8px}
 </style>
 </head>
 <body>
 <header>
 <h1>🎮 NS PLAY HUB</h1>
-<p>10 Games • 3D Style • Music • Fun</p>
+<p>10 Games • Music • Action • Fun</p>
 </header>
 <div class="controls">
-<button onclick="musicToggle()">🎵 Music ON/OFF</button>
-<button onclick="soundToggle()">🔊 Sound ON/OFF</button>
+<button onclick="toggleMusic()">🎵 Music ON/OFF</button>
+<button onclick="toggleSound()">🔊 Sound ON/OFF</button>
 </div>
-<div id="home" class="grid"></div>
-<div id="screen">
-<h2 id="gameTitle"></h2>
-<canvas id="gameCanvas" width="600" height="650"></canvas>
-<div id="message">Tap the game area to play!</div>
-<div class="actions" id="actions"></div>
-<button class="back" onclick="goHome()">⬅ Back to Games</button>
+<div class="grid" id="home"></div>
+<section id="screen">
+<h2 id="title"></h2>
+<canvas id="canvas" width="600" height="650"></canvas>
+<div id="message">Tap to play!</div>
+<div class="actions">
+<button onclick="restart()">↻ Restart</button>
+<button onclick="pauseGame()">⏸ Pause</button>
+<button onclick="toggleMusic()">🎵 Music</button>
+<button onclick="toggleSound()">🔊 Sound</button>
+<button onclick="fullScreen()">⛶ Fullscreen</button>
+<button onclick="homePage()">⬅ Home</button>
 </div>
+</section>
 <script>
 const games=[
-["Candy Crush","🍬","linear-gradient(135deg,#ff176e,#751bff)"],
-["Carrom Pool","⚫","linear-gradient(135deg,#9b5524,#27130b)"],
-["Temple Run","🏃","linear-gradient(135deg,#176b36,#111d13)"],
-["Hill Climb Racing","🚙","linear-gradient(135deg,#d18b26,#49351a)"],
-["Ludo","🎲","linear-gradient(135deg,#ed3131,#2222a8)"],
-["Subway Princess Runner","🚆","linear-gradient(135deg,#1168a9,#7c36bb)"],
-["Cricket League","🏏","linear-gradient(135deg,#147a37,#153b25)"],
-["Street Racing 3D","🏎️","linear-gradient(135deg,#15152c,#a90030)"],
-["Hunter Assassin","🥷","linear-gradient(135deg,#101010,#444)"],
-["Block Blast","🧊","linear-gradient(135deg,#087d9b,#292078)"]
+{name:"Candy Crush",icon:"🍬",bg:"#95145d"},
+{name:"Carrom Pool",icon:"⚫",bg:"#75401d"},
+{name:"Temple Run",icon:"🏃",bg:"#175a30"},
+{name:"Hill Climb Racing",icon:"🚙",bg:"#99601c"},
+{name:"Ludo",icon:"🎲",bg:"#313a9b"},
+{name:"Subway Princess Runner",icon:"🚆",bg:"#174d9c"},
+{name:"Cricket League",icon:"🏏",bg:"#17602c"},
+{name:"Street Racing 3D",icon:"🏎️",bg:"#60132d"},
+{name:"Hunter Assassin",icon:"🥷",bg:"#252532"},
+{name:"Block Blast",icon:"🧊",bg:"#146b91"}
 ];
-let current=-1,score=0,music=true,sound=true,ctx=null,osc=null,musicTimer=null,objects=[],turn=0;
 const home=document.getElementById("home");
 games.forEach((g,i)=>{
-let d=document.createElement("div");d.className="game";
-d.innerHTML=`<div class="pic" style="--bg:${g[2]}">${g[1]}</div><h3>${g[0]}</h3><button onclick="startGame(${i})">▶ PLAY NOW</button>`;
-home.appendChild(d);
+home.innerHTML+=`<article class="game"><div class="pic" style="--bg:${g.bg}">${g.icon}</div><h3>${g.name}</h3><button onclick="openGame(${i})">▶ PLAY NOW</button></article>`;
 });
+let current=-1,score=0,paused=false,sound=true,music=true,ctx=null,musicTimer=null,turn=0;
 function audio(){
 if(!ctx)ctx=new(window.AudioContext||window.webkitAudioContext)();
 if(ctx.state==="suspended")ctx.resume();
 }
-function beep(freq=440,duration=.12){
+function beep(f=440,d=.13){
 if(!sound)return;
-audio();let o=ctx.createOscillator(),g=ctx.createGain();
-o.frequency.value=freq;o.connect(g);g.connect(ctx.destination);
-g.gain.setValueAtTime(.12,ctx.currentTime);
-g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+duration);
-o.start();o.stop(ctx.currentTime+duration);
+audio();let o=ctx.createOscillator(),v=ctx.createGain();
+o.frequency.value=f;v.gain.value=.09;
+o.connect(v);v.connect(ctx.destination);
+v.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+d);
+o.start();o.stop(ctx.currentTime+d);
 }
-function musicToggle(){
+function toggleSound(){sound=!sound;beep(500);document.getElementById("message").innerText=sound?"Sound ON":"Sound OFF"}
+function toggleMusic(){
 music=!music;
 if(music)startMusic();else stopMusic();
+document.getElementById("message").innerText=music?"Music ON":"Music OFF";
 }
-function soundToggle(){sound=!sound;beep(500)}
+function stopMusic(){if(musicTimer)clearInterval(musicTimer);musicTimer=null}
 function startMusic(){
 stopMusic();if(!music)return;audio();
 let notes=[220,262,330,294,392,330,262,196],n=0;
 musicTimer=setInterval(()=>{
-if(!music||!ctx)return;
-let o=ctx.createOscillator(),g=ctx.createGain();
-o.type="sine";o.frequency.value=notes[n++%notes.length];
-g.gain.value=.025;o.connect(g);g.connect(ctx.destination);
-o.start();o.stop(ctx.currentTime+.24);
-},300);
+if(!ctx)return;
+let o=ctx.createOscillator(),v=ctx.createGain();
+o.type="sine";o.frequency.value=notes[n++%8];
+v.gain.value=.018;o.connect(v);v.connect(ctx.destination);
+o.start();o.stop(ctx.currentTime+.23);
+},320);
 }
-function stopMusic(){if(musicTimer)clearInterval(musicTimer);musicTimer=null}
-function startGame(i){
-current=i;score=0;turn=0;objects=[];
-document.getElementById("home").style.display="none";
+function openGame(i){
+current=i;score=0;turn=0;paused=false;
+home.style.display="none";
 document.getElementById("screen").style.display="block";
-document.getElementById("gameTitle").innerText=games[i][1]+" "+games[i][0];
-document.getElementById("message").innerText="Tap inside the game to play!";
-document.getElementById("actions").innerHTML=
-'<button onclick="restart()">↻ Restart</button><button onclick="musicToggle()">🎵 Music</button><button onclick="soundToggle()">🔊 Sound</button>';
+document.getElementById("title").innerText=games[i].icon+" "+games[i].name;
 startMusic();draw();
+message("Tap the game to play!");
 }
-function goHome(){
-stopMusic();document.getElementById("screen").style.display="none";
-document.getElementById("home").style.display="grid";current=-1;
+function homePage(){
+stopMusic();current=-1;
+document.getElementById("screen").style.display="none";
+home.style.display="grid";
 }
-function restart(){score=0;turn=0;objects=[];draw();say("Game restarted!")}
-function say(t){document.getElementById("message").innerText=t+" | Score: "+score}
-function draw(){
-let c=document.getElementById("gameCanvas"),x=c.getContext("2d");
-let themes=[
-["#ff176e","#5b17a9"],["#9c5b2d","#3a1709"],
-["#1b6a36","#091b12"],["#d28b27","#53351b"],
-["#d52a2a","#202078"],["#1377b6","#402080"],
-["#17743a","#0b2917"],["#28283b","#8b102d"],
-["#202020","#090909"],["#087d9b","#282078"]
+function message(t){
+document.getElementById("message").innerText=t+" | Score: "+score;
+}
+function pauseGame(){
+paused=!paused;message(paused?"Game Paused":"Game Resumed");
+}
+function restart(){score=0;turn=0;paused=false;draw();message("Game restarted!")}
+function fullScreen(){
+let el=document.getElementById("screen");
+if(el.requestFullscreen)el.requestFullscreen();
+}
+const colors=[
+["#ff348b","#6e20c5"],["#bd793f","#45200d"],
+["#288348","#091c0f"],["#df9c38","#493013"],
+["#ec3737","#212a98"],["#2799dd","#4922a2"],
+["#299451","#0b3218"],["#303050","#ad1238"],
+["#444","#090909"],["#12a1c1","#271d75"]
 ];
-let a=themes[current][0],b=themes[current][1];
-let grad=x.createLinearGradient(0,0,600,650);grad.addColorStop(0,a);grad.addColorStop(1,b);
+function draw(){
+let c=document.getElementById("canvas"),x=c.getContext("2d");
+let grad=x.createLinearGradient(0,0,600,650);
+grad.addColorStop(0,colors[current][0]);
+grad.addColorStop(1,colors[current][1]);
 x.fillStyle=grad;x.fillRect(0,0,600,650);
-x.fillStyle="rgba(255,255,255,.13)";
-for(let k=0;k<18;k++)x.fillRect((k*97)%600,(k*137)%650,3,3);
-x.fillStyle="white";x.font="bold 34px Arial";
-x.textAlign="center";x.fillText(games[current][0],300,60);
-x.font="bold 25px Arial";x.fillText("SCORE: "+score,300,112);
-x.font="90px Arial";
-let labels=[
-["🍬","🍭","🍫","🍬","🍓","🍬"],
+x.textAlign="center";x.fillStyle="white";
+x.font="bold 34px Arial";x.fillText(games[current].name,300,60);
+x.font="bold 24px Arial";x.fillText("SCORE "+score,300,110);
+let icons=[
+["🍬","🍭","🍫","🍓","🍬","🍇"],
 ["⚫","⚪","⚫","⚪","⚫","⚪"],
-["🌳","🏃","🌳","🪙","🌳","💎"],
-["⛰️","🚙","⛰️","🪙","⛰️","🌄"],
+["🌳","🪙","🏃","🌳","💎","🌳"],
+["⛰️","🚙","🌄","🪙","⛰️","🚙"],
 ["🔴","🟢","🟡","🔵","🎲","🏁"],
 ["🚆","🏃","🚧","🪙","🚆","💎"],
-["🏏","🏟️","🏏","🏆","⚾","🏟️"],
+["🏏","🏟️","⚾","🏆","🏏","🏟️"],
 ["🏎️","🚗","🏁","🚦","🏎️","💨"],
 ["🥷","🎯","👤","🗡️","💎","🚪"],
 ["🟦","🟪","🟩","🟨","🟥","🟦"]
 ];
-let row=0;
-for(let yy=190;yy<600;yy+=135){
+let n=0;
+for(let y=200;y<590;y+=125){
 for(let xx=100;xx<560;xx+=150){
-let item=labels[current][(row++)%6];
-x.fillStyle="rgba(0,0,0,.24)";
-x.beginPath();x.roundRect(xx-55,yy-50,110,105,18);x.fill();
-x.fillStyle="white";x.fillText(item,xx,yy+23);
+x.fillStyle="rgba(0,0,0,.3)";
+x.beginPath();x.roundRect(xx-55,y-50,110,100,15);x.fill();
+x.font="65px Arial";x.fillStyle="white";
+x.fillText(icons[current][n++%6],xx,y+22);
 }}
-x.font="20px Arial";x.fillText("TAP THE SCREEN TO PLAY",300,625);
+x.font="20px Arial";x.fillText("TAP TO PLAY",300,625);
 }
-function playAction(){
-if(current<0)return;
-turn++;let good=true,msg="";
+function action(){
+if(current<0||paused)return;
+turn++;
+let msg="",points=10;
 switch(current){
-case 0:score+=10;msg="Sweet! Candy matched!";break;
-case 1:score+=Math.floor(Math.random()*10)+5;msg="Striker shot!";break;
-case 2:score+=10;msg="Jump! Coins collected!";break;
-case 3:score+=Math.floor(Math.random()*15)+5;msg="Engine running!";break;
-case 4:let dice=Math.floor(Math.random()*6)+1;score+=dice;msg="Dice rolled "+dice+"!";break;
-case 5:score+=10;msg="Runner jumped!";break;
-case 6:let runs=[0,1,2,4,6][Math.floor(Math.random()*5)];score+=runs;msg="You scored "+runs+" runs!";break;
-case 7:score+=Math.floor(Math.random()*20)+5;msg="Speed boost!";break;
-case 8:score+=Math.floor(Math.random()*15)+5;msg="Target cleared!";break;
-case 9:score+=10;msg="Block cleared!";break;
+case 0:msg="Candy matched! 🍬";break;
+case 1:msg="Carrom striker shot!";points=5;break;
+case 2:msg="Jump! Coins collected!";break;
+case 3:msg="Engine acceleration!";points=15;break;
+case 4:points=Math.ceil(Math.random()*6);msg="Dice rolled "+points;break;
+case 5:msg="Runner jumped!";break;
+case 6:points=[0,1,2,4,6][Math.floor(Math.random()*5)];msg=points+" Runs!";break;
+case 7:points=20;msg="Nitro speed boost!";break;
+case 8:msg="Mission complete!";points=15;break;
+case 9:msg="Block cleared!";break;
 }
-beep(300+Math.random()*500);
-if(turn%5===0){beep(750,.25);msg+=" Great streak!";}
-say(msg);draw();
+score+=points;
+beep(350+Math.random()*450);
+if(turn%5===0){msg+=" ⭐ Great streak!";beep(800,.2)}
+message(msg);draw();
 }
-document.getElementById("gameCanvas").addEventListener("pointerdown",playAction);
+document.getElementById("canvas").addEventListener("pointerdown",action);
 </script>
 </body>
 </html>
