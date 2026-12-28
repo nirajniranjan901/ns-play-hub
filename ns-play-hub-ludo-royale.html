@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>NS PLAY HUB • Ludo Royale</title>
+<style>
+:root{--bg:#081226;--panel:#101f3b;--gold:#ffd166;--red:#ff4d65;--green:#20c997;--yellow:#ffd43b;--blue:#4d9fff}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#fff;background:radial-gradient(circle at 15% 5%,#244a80 0,#10284c 28%,#081226 70%);padding:18px 12px 30px}
+header{text-align:center;margin:4px auto 16px}header .brand{font-size:12px;letter-spacing:4px;color:#9fc7ff;font-weight:800}h1{margin:4px 0;font-size:clamp(27px,7vw,42px);letter-spacing:1px;background:linear-gradient(90deg,#fff,#ffd166,#fff);color:transparent;background-clip:text;text-shadow:0 8px 30px #ffbf4740}.sub{font-size:12px;color:#b7c9e8}
+.wrap{max-width:620px;margin:auto}.topbar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0}.pill{border:1px solid #ffffff26;background:#ffffff12;padding:8px 13px;border-radius:99px;font-size:12px;color:#dceaff}
+.panel{background:linear-gradient(145deg,#182d50dd,#0c1a33ee);border:1px solid #ffffff20;border-radius:22px;padding:14px;box-shadow:0 18px 55px #0007,inset 0 1px #ffffff12}
+.board-frame{padding:9px;border-radius:20px;background:linear-gradient(135deg,#ffdc8a,#9b6b27,#ffe5a4,#7b501c);box-shadow:0 12px 28px #0008}
+.board{width:100%;aspect-ratio:1;display:grid;grid-template-columns:repeat(15,1fr);grid-template-rows:repeat(15,1fr);gap:1px;padding:4px;background:#f4ead4;border-radius:12px;overflow:hidden}
+.cell{position:relative;background:#fffaf0;display:flex;align-items:center;justify-content:center}
+.home{border:1px solid #ffffff80;margin:0;border-radius:0;box-shadow:inset 0 0 0 1px #ffffff30}
+.home.red{background:linear-gradient(145deg,#ff8190,#d92342)}.home.green{background:linear-gradient(145deg,#65e8b7,#07996b)}.home.yellow{background:linear-gradient(145deg,#fff18a,#e8a900)}.home.blue{background:linear-gradient(145deg,#8fc8ff,#1767ce)}
+.home-inner{width:68%;height:68%;background:#fff9;border-radius:12px;display:grid;grid-template-columns:1fr 1fr;gap:10%;padding:10%;box-shadow:0 3px 10px #0003}
+.base-token{border-radius:50%;background:linear-gradient(145deg,#fff,#d8d8d8);border:3px solid #ffffff;box-shadow:0 3px 5px #0005}
+.track{background:#fffdf7;border:1px solid #e5dccb}.path-red{background:#ff7382}.path-green{background:#65d9ad}.path-yellow{background:#ffe276}.path-blue{background:#79baff}
+.center{background:conic-gradient(from 45deg,#ff6576 0 25%,#4f9fff 0 50%,#ffd84d 0 75%,#29c995 0);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);margin:1px}
+.star{font-size:clamp(8px,2.3vw,15px);color:#9c8558;text-shadow:0 1px #fff}
+.token{position:absolute;width:76%;height:76%;border-radius:50%;border:2px solid #fff;box-shadow:0 2px 5px #0007;z-index:5;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.token:after{content:"";width:34%;height:34%;border-radius:50%;background:#ffffffa8;box-shadow:inset 0 1px 2px #fff}
+.token.red{background:linear-gradient(145deg,#ff9aa5,#d91f3d)}.token.green{background:linear-gradient(145deg,#7ff0c5,#079466)}.token.yellow{background:linear-gradient(145deg,#fff49a,#e0a000)}.token.blue{background:linear-gradient(145deg,#a6d5ff,#1767ce)}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px;align-items:center}
+.turnbox{padding:12px;border-radius:16px;background:#ffffff0b;border:1px solid #ffffff1c}
+.turnlabel{font-size:11px;color:#a9c2e7;text-transform:uppercase;letter-spacing:1.5px}.turnname{font-weight:900;font-size:18px;margin-top:3px}.status{font-size:12px;color:#c7d7f0;margin-top:4px;min-height:17px}
+.dice-area{display:flex;align-items:center;justify-content:center;gap:12px}
+.dice{width:68px;height:68px;border-radius:17px;background:linear-gradient(145deg,#fff,#d9e4f5);box-shadow:0 7px 0 #8796ad,0 12px 22px #0007,inset 0 2px 5px #fff;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:10px;gap:3px;transform:rotate(-5deg);transition:transform .18s}
+.dice.rolling{animation:shake .11s infinite alternate}
+.dot{border-radius:50%;background:#15233d;box-shadow:inset 0 1px 1px #0008;opacity:0}.dot.on{opacity:1}
+@keyframes shake{from{transform:rotate(-13deg) scale(.96)}to{transform:rotate(13deg) scale(1.04)}}
+button,select{border:0;border-radius:13px;padding:12px 15px;font-weight:800;font-size:13px;color:#14223b;background:linear-gradient(180deg,#ffe8a3,#ffbf45);box-shadow:0 4px 0 #a66c1a;cursor:pointer}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #a66c1a}button:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin-top:13px}.actions button.secondary{background:linear-gradient(180deg,#d8e8ff,#8ebdff);box-shadow:0 4px 0 #386aa7}
+select{background:#eaf2ff;box-shadow:none;border:1px solid #ffffff30}
+.legend{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:12px 0 2px}.legend span{font-size:11px;color:#c8d8f0}.dotkey{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
+.rules{font-size:11px;line-height:1.55;color:#9eb3d4;text-align:center;margin:12px 5px 0}
+@media(max-width:380px){.panel{padding:9px}.board-frame{padding:6px}.controls{gap:7px}.dice{width:58px;height:58px}.turnname{font-size:15px}}
+</style>
+</head>
+<body>
+<header><div class="brand">NS PLAY HUB PRESENTS</div><h1>🎲 LUDO ROYALE</h1><div class="sub">Roll • Race • Capture • Win</div></header>
+<div class="wrap">
+<div class="topbar"><span class="pill">✨ Premium Board</span><span class="pill">⚡ Quick Dice</span><span class="pill">👥 2–4 Players</span></div>
+<section class="panel">
+<div class="board-frame"><div class="board" id="board"></div></div>
+<div class="legend">
+<span><i class="dotkey" style="background:var(--red)"></i>Red</span><span><i class="dotkey" style="background:var(--green)"></i>Green</span><span><i class="dotkey" style="background:var(--yellow)"></i>Yellow</span><span><i class="dotkey" style="background:var(--blue)"></i>Blue</span>
+</div>
+<div class="controls">
+<div class="turnbox"><div class="turnlabel">Current turn</div><div class="turnname" id="turnName">Red Player</div><div class="status" id="status">Tap ROLL DICE to begin</div></div>
+<div class="dice-area"><div class="dice" id="dice" aria-label="Dice"><i class="dot"></i><i class="dot"></i><i class="dot"></i><i class="dot"></i><i class="dot"></i><i class="dot"></i><i class="dot"></i><i class="dot"></i><i class="dot"></i></div></div>
+</div>
+<div class="actions"><button id="roll">🎲 ROLL DICE</button><select id="players" aria-label="Players"><option value="2">2 Players</option><option value="3">3 Players</option><option value="4" selected>4 Players</option></select><button class="secondary" id="reset">↻ New Game</button></div>
+<div class="rules">Six is needed to bring a token out. Roll six for another turn. Tap a highlighted token to move. Reach the centre with all 4 tokens to win. Local pass-and-play game.</div>
+</section>
+</div>
+<script>
+const board=document.getElementById('board'), dice=document.getElementById('dice'), rollBtn=document.getElementById('roll'), statusEl=document.getElementById('status'), turnName=document.getElementById('turnName'), playersSel=document.getElementById('players');
+const colors=['red','green','yellow','blue'], names={red:'Red',green:'Green',yellow:'Yellow',blue:'Blue'};
+const homes={red:[0,0],green:[0,9],yellow:[9,9],blue:[9,0]};
+const starts={red:0,green:13,yellow:26,blue:39};
+const track=[];
+for(let c=1;c<=6;c++)track.push([6,c]);
+for(let r=5;r>=0;r--)track.push([r,7]);
+for(let r=0;r<=5;r++)track.push([r,8]);
+for(let c=9;c<=14;c++)track.push([6,c]);
+for(let c=14;c>=9;c--)track.push([8,c]);
+for(let r=9;r<=14;r++)track.push([r,8]);
+for(let r=9;r<=14;r++)track.push([r,6]);
+for(let c=5;c>=0;c--)track.push([8,c]);
+for(let r=9;r<=14;r++)track.push([r,6]);
+/* Use a standard 52-cell perimeter generated from the canonical coordinates. */
+const path=[[6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[0,7],[0,8],[1,8],[2,8],[3,8],[4,8],[5,8],[6,9],[6,10],[6,11],[6,12],[6,13],[6,14],[7,14],[8,14],[8,13],[8,12],[8,11],[8,10],[8,9],[9,8],[10,8],[11,8],[12,8],[13,8],[14,8],[14,7],[14,6],[13,6],[12,6],[11,6],[10,6],[9,6],[8,5],[8,4],[8,3],[8,2],[8,1],[8,0],[7,0],[6,0]];
+const safe=[0,8,13,21,26,34,39,47];
+let active=[],turn=0,lastRoll=0,rolling=false,positions={};
+function setupBoard(){
+ board.innerHTML='';
+ for(let r=0;r<15;r++)for(let c=0;c<15;c++){let el=document.createElement('div');el.className='cell';el.dataset.rc=r+','+c;
+ let homeColor=null;for(const [co,[hr,hc]] of Object.entries(homes)){if(r>=hr&&r<hr+6&&c>=hc&&c<hc+6)homeColor=co}
+ if(homeColor){el.className='cell home '+homeColor;if((r===homes[homeColor][0]+1||r===homes[homeColor][0]+4)&&(c===homes[homeColor][1]+1||c===homes[homeColor][1]+4)){let inn=document.createElement('div');inn.className='base-token';el.append(inn)}}
+ else if(path.some(p=>p[0]===r&&p[1]===c)){el.className='cell track';let idx=path.findIndex(p=>p[0]===r&&p[1]===c);if(idx===0)el.classList.add('path-red');if(idx===13)el.classList.add('path-green');if(idx===26)el.classList.add('path-yellow');if(idx===39)el.classList.add('path-blue');if(safe.includes(idx))el.innerHTML='<span class="star">★</span>'}
+ if(r===7&&c===7){el.className='cell center'}
+ board.append(el)}
+}
+function newGame(){active=colors.slice(0,+playersSel.value);turn=0;lastRoll=0;positions={};active.forEach(co=>positions[co]=[-1,-1,-1,-1]);setDice(1);renderTokens();update();statusEl.textContent='Tap ROLL DICE to begin';rollBtn.disabled=false}
+function setDice(n){let patterns={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};[...dice.children].forEach((d,i)=>d.classList.toggle('on',patterns[n].includes(i)))}
+function current(){return active[turn]}
+function update(){turnName.textContent=names[current()]+' Player';turnName.style.color='var(--'+current()+')';rollBtn.disabled=rolling; if(lastRoll)statusEl.textContent=lastRoll===6?'You rolled a 6 — roll again or move a token':'Choose a glowing token to move';}
+function cellAt(r,c){return board.querySelector(`[data-rc="${r},${c}"]`)}
+function renderTokens(){
+ board.querySelectorAll('.token').forEach(t=>t.remove());
+ active.forEach(co=>positions[co].forEach((pos,i)=>{let target;if(pos<0){let [hr,hc]=homes[co];let spots=[[1,1],[1,4],[4,1],[4,4]];target=[hr+spots[i][0],hc+spots[i][1]]}else target=path[(starts[co]+pos)%52];
+ let cell=cellAt(...target);if(!cell)return;let t=document.createElement('button');t.className='token '+co;t.setAttribute('aria-label',names[co]+' token '+(i+1));t.style.width='76%';t.style.height='76%';if(co===current()&&canMove(co,i,lastRoll))t.style.outline='3px solid #fff';t.onclick=()=>moveToken(co,i);cell.append(t)}));
+}
+function canMove(co,i,n){let p=positions[co][i];return n>0&&(p>=0||n===6)&&p+n<=56}
+function roll(){if(rolling)return;rolling=true;rollBtn.disabled=true;let count=0;let timer=setInterval(()=>{setDice(1+Math.floor(Math.random()*6));count++;if(count>=9){clearInterval(timer);lastRoll=1+Math.floor(Math.random()*6);setDice(lastRoll);dice.classList.remove('rolling');rolling=false;let co=current(),moves=positions[co].filter((p,i)=>canMove(co,i,lastRoll)).length;if(!moves){statusEl.textContent=lastRoll===6?'No token can move. Roll again.':'No move possible — next player';if(lastRoll!==6)setTimeout(nextTurn,850);else update()}else{statusEl.textContent=lastRoll===6?'Six! Choose a token or roll again':'Choose a glowing token';renderTokens();update()}}},65);dice.classList.add('rolling')}
+function moveToken(co,i){if(co!==current()||!canMove(co,i,lastRoll)||rolling)return;let p=positions[co][i];positions[co][i]=p<0?0:p+lastRoll;
+ let landed=(starts[co]+positions[co][i])%52;
+ if(!safe.includes(landed)){active.filter(x=>x!==co).forEach(other=>positions[other].forEach((op,j)=>{if(op>=0&&(starts[other]+op)%52===landed)positions[other][j]=-1}))}
+ renderTokens();if(positions[co].every(p=>p>=56)){statusEl.textContent='🏆 '+names[co]+' Player wins!';rollBtn.disabled=true;return}
+ if(lastRoll!==6)nextTurn();else{lastRoll=0;statusEl.textContent='Great move! Roll again';renderTokens();update()}
+}
+function nextTurn(){lastRoll=0;turn=(turn+1)%active.length;renderTokens();update()}
+rollBtn.addEventListener('click',roll);document.getElementById('reset').addEventListener('click',newGame);playersSel.addEventListener('change',newGame);
+setupBoard();newGame();
+</script>
+</body></html>
