@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Hunter Assassin | NS PLAY HUB</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#09131f;color:#fff;font-family:Arial,system-ui,sans-serif;touch-action:none}
+canvas{display:block;width:100vw;height:100vh}
+#hud{position:fixed;top:0;left:0;right:0;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:linear-gradient(#06101de8,transparent);font-weight:800;text-shadow:0 2px 5px #000}
+.stat{background:#10283cdd;border:1px solid #47738b;border-radius:18px;padding:7px 10px;font-size:12px}
+#hint{position:fixed;z-index:2;top:58px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:bold;background:#061522d9;border:1px solid #3b647c;border-radius:12px;padding:8px 12px;white-space:nowrap}
+#controls{position:fixed;z-index:3;bottom:18px;left:0;right:0;display:flex;align-items:end;justify-content:space-between;padding:0 18px;pointer-events:none}
+#stick{width:122px;height:122px;border-radius:50%;background:#18364dcc;border:2px solid #6a9bb2;position:relative;pointer-events:auto;touch-action:none}
+#knob{position:absolute;width:48px;height:48px;left:35px;top:35px;border-radius:50%;background:linear-gradient(145deg,#c1f7ff,#278fc1);border:2px solid #e4ffff;box-shadow:0 3px 12px #0009}
+#attack{width:84px;height:84px;border:0;border-radius:50%;background:linear-gradient(145deg,#ffe27c,#f16b2d);color:#321407;font-weight:1000;font-size:13px;box-shadow:0 6px 0 #a53d1b,0 10px 22px #0008;pointer-events:auto}
+#attack:active{transform:translateY(4px);box-shadow:0 2px 0 #a53d1b}
+.overlay{position:fixed;z-index:5;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,#06101ff2,#12344af2)}
+.panel{width:min(420px,100%);text-align:center;padding:25px 20px;border-radius:24px;background:#10283b;border:1px solid #4b7892;box-shadow:0 20px 60px #0009}
+.panel .emoji{font-size:48px}.panel h1{font-size:27px;margin:8px 0}.panel p{color:#bfd3df;font-size:14px;line-height:1.5}
+.start{width:100%;border:0;border-radius:14px;padding:14px;background:linear-gradient(90deg,#5be0b4,#40b8ed);font-size:17px;font-weight:1000;color:#06212b;margin-top:10px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud"><div>🥷 NS PLAY HUB</div><div style="display:flex;gap:7px"><span class="stat">💎 <b id="score">0</b></span><span class="stat">GUARDS <b id="left">4</b></span><span class="stat">LV <b id="level">1</b></span></div></div>
+<div id="hint">Move with joystick • Get close and tap ATTACK</div>
+<div id="controls"><div id="stick"><div id="knob"></div></div><button id="attack">⚔️<br>ATTACK</button></div>
+<div class="overlay" id="menu"><div class="panel"><div class="emoji">🥷</div><h1>HUNTER ASSASSIN</h1><p>Move quietly, stay outside the guards' red vision, sneak close and tap ATTACK. Clear every guard to unlock the next level.</p><p><b>Controls:</b> Drag the left joystick to move. Tap ATTACK when a guard is nearby.</p><button class="start" id="play">PLAY GAME ▶</button></div></div>
+<div class="overlay hidden" id="result"><div class="panel"><div class="emoji" id="resultEmoji">🏆</div><h1 id="resultTitle">LEVEL CLEAR</h1><p id="resultText"></p><button class="start" id="continue">CONTINUE ▶</button></div></div>
+<script>
+(()=>{
+const canvas=document.getElementById('cv'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+let w=innerWidth,h=innerHeight,dpr=1,player=null,guards=[],walls=[],level=1,score=0,running=false,last=0,joyX=0,joyY=0,stickOn=false,keys={};
+function resize(){dpr=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;canvas.width=w*dpr;canvas.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);if(!running)draw()}
+function makeLevel(){
+ player={x:w/2,y:h*.82,r:13,speed:205,angle:-Math.PI/2,alive:true};
+ walls=[
+ {x:w*.10,y:h*.30,w:w*.30,h:22},{x:w*.60,y:h*.43,w:w*.30,h:22},
+ {x:w*.35,y:h*.58,w:w*.30,h:22},{x:w*.08,y:h*.69,w:w*.20,h:20}
+ ];
+ guards=[];let count=Math.min(3+level,8);
+ for(let i=0;i<count;i++){
+  let col=i%3,row=Math.floor(i/3);
+  guards.push({x:w*(.19+col*.31),y:h*(.19+row*.22),r:13,angle:(i%2?Math.PI:0)+Math.PI/2,range:135,alive:true,alert:0,turn:0,patrol:Math.random()*6.28,homeX:w*(.19+col*.31),homeY:h*(.19+row*.22)});
+ }
+ $('left').textContent=count;$('level').textContent=level;$('score').textContent=score;
+}
+function say(t){$('hint').textContent=t}
+function circle(x,y,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
+function blocked(x,y,r){return walls.some(b=>x+r>b.x&&x-r<b.x+b.w&&y+r>b.y&&y-r<b.y+b.h)}
+function movePlayer(dx,dy,dt){
+ let nx=player.x+dx*player.speed*dt,ny=player.y+dy*player.speed*dt;
+ if(nx>18&&nx<w-18&&!blocked(nx,player.y,player.r))player.x=nx;
+ if(ny>75&&ny<h-92&&!blocked(player.x,ny,player.r))player.y=ny;
+}
+function draw(){
+ ctx.clearRect(0,0,w,h);
+ let bg=ctx.createLinearGradient(0,0,w,h);bg.addColorStop(0,'#193344');bg.addColorStop(1,'#091522');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+ ctx.strokeStyle='#d8f4ff0b';ctx.lineWidth=1;
+ for(let x=0;x<w;x+=42){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}
+ for(let y=0;y<h;y+=42){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
+ walls.forEach(b=>{ctx.fillStyle='#294b5d';ctx.strokeStyle='#62899b';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(b.x,b.y,b.w,b.h,6);ctx.fill();ctx.stroke();ctx.fillStyle='#ffffff18';ctx.fillRect(b.x+5,b.y+4,b.w-10,3)});
+ guards.forEach(g=>{if(!g.alive)return;
+  ctx.save();ctx.translate(g.x,g.y);ctx.rotate(g.angle);ctx.fillStyle=g.alert?'#ff30304d':'#ff55402b';ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,g.range,-.52,.52);ctx.closePath();ctx.fill();ctx.restore();
+  circle(g.x,g.y,g.r+4,'#3c2027');circle(g.x,g.y,g.r,g.alert?'#ff4e4e':'#e8a34f');
+  circle(g.x+Math.cos(g.angle)*5,g.y+Math.sin(g.angle)*5,3,'#20242b');
+ });
+ if(player&&player.alive){ctx.save();ctx.translate(player.x,player.y);ctx.rotate(player.angle);circle(0,0,17,'#062d38');circle(0,0,13,'#50dfc4');ctx.fillStyle='#eaffff';ctx.beginPath();ctx.moveTo(7,0);ctx.lineTo(-5,-5);ctx.lineTo(-5,5);ctx.closePath();ctx.fill();ctx.restore()}
+ let v=ctx.createRadialGradient(w/2,h/2,h*.15,w/2,h/2,h*.8);v.addColorStop(0,'#0000');v.addColorStop(1,'#0009');ctx.fillStyle=v;ctx.fillRect(0,0,w,h);
+}
+function update(dt){
+ if(!running||!player?.alive)return;
+ let dx=joyX,dy=joyY,len=Math.hypot(dx,dy);
+ if(len>.08){dx/=Math.max(1,len);dy/=Math.max(1,len);player.angle=Math.atan2(dy,dx);movePlayer(dx,dy,dt)}
+ let caught=false;
+ guards.forEach(g=>{
+  if(!g.alive)return;g.turn+=dt;
+  let px=player.x-g.x,py=player.y-g.y,d=Math.hypot(px,py),target=Math.atan2(py,px);
+  let diff=Math.atan2(Math.sin(target-g.angle),Math.cos(target-g.angle));
+  let sees=d<g.range&&Math.abs(diff)<.55;
+  if(sees){g.alert=1;g.angle=target;g.x+=Math.cos(target)*70*dt;g.y+=Math.sin(target)*70*dt;if(d<g.r+player.r+5)caught=true}
+  else{g.alert=0;g.angle+=Math.sin(g.turn*1.5+g.patrol)*dt*.5;
+   let tx=g.homeX+Math.cos(g.turn*.55+g.patrol)*20,ty=g.homeY+Math.sin(g.turn*.7+g.patrol)*13;
+   let a=Math.atan2(ty-g.y,tx-g.x);g.x+=Math.cos(a)*18*dt;g.y+=Math.sin(a)*18*dt;
+  }
+ });
+ if(caught){player.alive=false;setTimeout(()=>finish(false),180)}
+}
+function attack(){
+ if(!running||!player?.alive)return;
+ let target=null,best=63;
+ guards.forEach(g=>{if(g.alive){let d=Math.hypot(g.x-player.x,g.y-player.y);if(d<best){best=d;target=g}}});
+ if(!target){say('Move closer to a guard to attack!');return}
+ target.alive=false;score+=100;$('score').textContent=score;$('left').textContent=guards.filter(g=>g.alive).length;say('Great takedown! Find the next guard.');
+ if(guards.every(g=>!g.alive))setTimeout(()=>finish(true),300);
+}
+function finish(win){
+ if(!running)return;running=false;
+ $('result').classList.remove('hidden');$('resultEmoji').textContent=win?'🏆':'💥';
+ $('resultTitle').textContent=win?'LEVEL COMPLETE':'YOU WERE SPOTTED';
+ $('resultText').textContent=win?'All guards eliminated! Score: '+score:'A guard caught you. Try again and stay out of their red vision.';
+ $('continue').textContent=win?'NEXT LEVEL ▶':'RETRY ↻';
+}
+function start(){ $('menu').classList.add('hidden');$('result').classList.add('hidden');makeLevel();running=true;say('Stay out of the red vision cones!');last=performance.now()}
+$('play').addEventListener('click',start);
+$('continue').addEventListener('click',()=>{if($('resultTitle').textContent==='LEVEL COMPLETE')level++;start()});
+$('attack').addEventListener('pointerdown',e=>{e.preventDefault();attack()});
+const stick=$('stick'),knob=$('knob');
+function stickMove(e){let r=stick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,m=Math.hypot(x,y),max=39;if(m>max){x=x/m*max;y=y/m*max}joyX=x/max;joyY=y/max;knob.style.transform=`translate(${x}px,${y}px)`}
+function stickReset(){stickOn=false;joyX=joyY=0;knob.style.transform='translate(0,0)'}
+stick.addEventListener('pointerdown',e=>{stickOn=true;stick.setPointerCapture(e.pointerId);stickMove(e)});
+stick.addEventListener('pointermove',e=>{if(stickOn)stickMove(e)});
+stick.addEventListener('pointerup',stickReset);stick.addEventListener('pointercancel',stickReset);
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' '){e.preventDefault();attack()}});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function loop(t){let dt=Math.min(.04,(t-last)/1000||0);last=t;if(running&&!stickOn){let x=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),y=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);let m=Math.hypot(x,y);if(m){joyX=x/m;joyY=y/m}else{joyX=joyY=0}}update(dt);draw();requestAnimationFrame(loop)}
+addEventListener('resize',resize);resize();makeLevel();requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
