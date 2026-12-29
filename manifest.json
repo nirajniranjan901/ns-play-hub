@@ -1,0 +1,26 @@
+{
+  "id": "/ns-play-hub/",
+  "name": "NS PLAY HUB",
+  "short_name": "NS PLAY HUB",
+  "description": "10 Games \u2022 Music \u2022 Action \u2022 Fun",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090914",
+  "theme_color": "#090914",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
