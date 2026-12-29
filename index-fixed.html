@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#090914">
+<title>NS PLAY HUB</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080914;color:#fff;font-family:Arial,sans-serif}header{text-align:center;padding:20px 12px;background:linear-gradient(120deg,#380000,#101020,#500000)}header h1{margin:0;color:#ff3434;font-size:30px;text-shadow:0 0 18px red}header p{margin:8px 0 0;color:#ddd}.controls,.actions{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;padding:12px}button{background:#b90019;color:white;border:1px solid #ff5555;padding:12px 16px;border-radius:12px;font-weight:bold;cursor:pointer}button:active{transform:scale(.96)}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px}.game{background:#191a27;border:1px solid #444;border-radius:16px;overflow:hidden}.pic{height:120px;display:grid;place-items:center;font-size:60px;background:var(--bg)}.game h3{text-align:center;font-size:16px;padding:0 5px}.game button{display:block;margin:10px auto 14px}#screen{display:none;padding:12px}#screen h2{text-align:center;margin:8px}canvas{display:block;width:100%;max-width:600px;height:auto;margin:auto;background:#111;border:2px solid #ff3333;border-radius:15px;touch-action:manipulation}#message{text-align:center;color:#ffe68a;min-height:30px;padding:8px}.hint{text-align:center;color:#ccc;font-size:13px;padding:0 12px 12px}
+</style>
+</head>
+<body>
+<header><h1>🎮 NS PLAY HUB</h1><p>10 Games • Music • Action • Fun</p></header>
+<div class="controls"><button onclick="toggleMusic()">🎵 Music ON/OFF</button><button onclick="toggleSound()">🔊 Sound ON/OFF</button></div>
+<div class="grid" id="home"></div>
+<section id="screen"><h2 id="title"></h2><canvas id="canvas" width="600" height="650"></canvas><div id="message">Tap to play!</div><div class="hint" id="hint"></div><div class="actions"><button onclick="restart()">↻ Restart</button><button onclick="pauseGame()">⏸ Pause</button><button onclick="toggleMusic()">🎵 Music</button><button onclick="toggleSound()">🔊 Sound</button><button onclick="fullScreen()">⛶ Fullscreen</button><button onclick="homePage()">⬅ Home</button></div></section>
+<script>
+
+const games=[
+  {
+    name:'Candy Crush',
+    icon:'🍬',
+    bg:'#95145d'
+  },
+  {
+    name:'Carrom Pool',
+    icon:'⚫',
+    bg:'#75401d',
+    url:'ns-play-hub-carrom.html'
+  },
+  {
+    name:'Temple Run',
+    icon:'🏃',
+    bg:'#175a30',
+    url:'temple-run-ns-play-hub-swipe-fixed.html'
+  },
+  {
+    name:'Hill Climb Racing',
+    icon:'🚙',
+    bg:'#99601c',
+    url:'hill-climb-racing-fixed.html'
+  },
+  {
+    name:'Ludo',
+    icon:'🎲',
+    bg:'#313a9b',
+    url:'ns-play-hub-ludo-royale.html'
+  },
+  {
+    name:'Subway Boy Runner',
+    icon:'🏃‍♂️',
+    bg:'#174d9c',
+    url:'subway-boy-runner-ns-play-hub.html'
+  },
+  {
+    name:'Cricket 3D',
+    icon:'🏏',
+    bg:'#17602c',
+    url:'cricket.html'
+  },
+  {
+    name:'Street Racing 3D',
+    icon:'🏎️',
+    bg:'#60132d',
+    url:'ns-play-hub-car-racing.html'
+  },
+  {
+    name:'Hunter Assassin',
+    icon:'🥷',
+    bg:'#252532',
+    url:'shadow-strike-3d-ns-play-hub.html'
+  },
+  {
+    name:'Block Blast 3D',
+    icon:'🧊',
+    bg:'#146b91',
+    url:'Block_Blast_3D_Cosmic_Edition.html'
+  }
+];
+
+
+
+
+
+const home=document.getElementById('home');games.forEach((g,i)=>{home.innerHTML+=`<article class="game"><div class="pic" style="--bg:${g.bg}">${g.icon}</div><h3>${g.name}</h3><button onclick="openGame(${i})">▶ PLAY NOW</button></article>`});
+let current=-1,score=0,paused=false,sound=true,music=false,ctx=null,musicTimer=null,turn=0;
+function audio(){if(!ctx)ctx=new(window.AudioContext||window.webkitAudioContext)();if(ctx.state==='suspended')ctx.resume()}
+function beep(f=440,d=.13){if(!sound)return;audio();let o=ctx.createOscillator(),v=ctx.createGain();o.frequency.value=f;v.gain.value=.07;o.connect(v);v.connect(ctx.destination);v.gain.setValueAtTime(.07,ctx.currentTime);v.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+d);o.start();o.stop(ctx.currentTime+d)}
+function toggleSound(){sound=!sound;document.getElementById('message').innerText=sound?'Sound ON':'Sound OFF';if(sound)beep(500)}
+function toggleMusic(){music=!music;if(music)startMusic();else stopMusic();document.getElementById('message').innerText=music?'Music ON':'Music OFF'}
+function stopMusic(){if(musicTimer)clearInterval(musicTimer);musicTimer=null}
+function startMusic(){stopMusic();if(!music)return;audio();let notes=[220,262,330,294,392,330,262,196],n=0;musicTimer=setInterval(()=>{if(!ctx||!music)return;let o=ctx.createOscillator(),v=ctx.createGain();o.type='sine';o.frequency.value=notes[n++%notes.length];v.gain.value=.012;o.connect(v);v.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.20)},360)}
+function openGame(i){
+if(games[i].url){
+window.location.href='https://nirajniranjan901.github.io/ns-play-hub/'+games[i].url;
+return;
+}
+current=i;score=0;turn=0;paused=false;
+home.style.display='none';
+document.getElementById('screen').style.display='block';
+document.getElementById('title').innerText=games[i].icon+' '+games[i].name;
+if(i===0){
+newCandyBoard();
+document.getElementById('hint').innerText='Tap one candy, then tap a neighboring candy to swap. Match 3 or more!';
+}else{
+document.getElementById('hint').innerText='Tap the game area to try this mini-game demo.';
+draw();
+}
+if(music)startMusic();
+updateMessage('Game ready!');
+}
+function homePage(){stopMusic();current=-1;document.getElementById('screen').style.display='none';home.style.display='grid'}
+function updateMessage(t){document.getElementById('message').innerText=t+' | Score: '+(current===0?candyScore:score)}
+function pauseGame(){paused=!paused;updateMessage(paused?'Game Paused':'Game Resumed')}
+function restart(){if(current===0){newCandyBoard();drawCandy();updateMessage('New Candy game!')}else{score=0;turn=0;paused=false;draw();updateMessage('Game restarted!')}}
+function fullScreen(){let el=document.getElementById('screen');if(el.requestFullscreen)el.requestFullscreen().catch(()=>{});else updateMessage('Fullscreen is not supported in this browser')}
+const colors=[['#ff348b','#6e20c5'],['#bd793f','#45200d'],['#288348','#091c0f'],['#df9c38','#493013'],['#ec3737','#212a98'],['#2799dd','#4922a2'],['#299451','#0b3218'],['#303050','#ad1238'],['#444','#090909'],['#12a1c1','#271d75']];
+const icons=[['🍬','🍭','🍫','🍓','🍬','🍇'],['⚫','⚪','⚫','⚪','⚫','⚪'],['🌳','🪙','🏃','🌳','💎','🌳'],['⛰️','🚙','🌄','🪙','⛰️','🚙'],['🔴','🟢','🟡','🔵','🎲','🏁'],['🚆','🏃','🚧','🪙','🚆','💎'],['🏏','🏟️','⚾','🏆','🏏','🏟️'],['🏎️','🚗','🏁','🚦','🏎️','💨'],['🥷','🎯','👤','🗡️','💎','🚪'],['🟦','🟪','🟩','🟨','🟥','🟦']];
+function draw(){if(current<0)return;let c=document.getElementById('canvas'),x=c.getContext('2d'),g=x.createLinearGradient(0,0,600,650);g.addColorStop(0,colors[current][0]);g.addColorStop(1,colors[current][1]);x.fillStyle=g;x.fillRect(0,0,600,650);x.textAlign='center';x.fillStyle='white';x.font='bold 34px Arial';x.fillText(games[current].name,300,60);x.font='bold 24px Arial';x.fillText('SCORE '+score,300,110);let n=0;for(let y=200;y<590;y+=125){for(let xx=100;xx<560;xx+=150){x.fillStyle='rgba(0,0,0,.3)';x.beginPath();x.roundRect(xx-55,y-50,110,100,15);x.fill();x.font='65px Arial';x.fillStyle='white';x.fillText(icons[current][n++%6],xx,y+22)}}x.font='20px Arial';x.fillText('TAP TO PLAY',300,625)}
+// Candy Crush Match-3 game
+const candyTypes=['🍬','🍭','🍫','🍓','🍇','🍊'];let candyBoard=[],selected=null,moves=30,candyScore=0,candyOver=false;
+function randomCandy(){return Math.floor(Math.random()*candyTypes.length)}
+function newCandyBoard(){candyBoard=Array.from({length:8},()=>Array.from({length:8},randomCandy));selected=null;moves=30;candyScore=0;candyOver=false;while(findMatches().length){for(const p of findMatches())candyBoard[p.r][p.c]=randomCandy()}drawCandy()}
+function findMatches(){let found=new Map();for(let r=0;r<8;r++)for(let c=0;c<8;c++){let v=candyBoard[r][c];if(v===undefined||v<0)continue;let len=1;while(c+len<8&&candyBoard[r][c+len]===v)len++;if(len>=3)for(let k=0;k<len;k++)found.set(r+','+(c+k),{r,c:c+k});len=1;while(r+len<8&&candyBoard[r+len][c]===v)len++;if(len>=3)for(let k=0;k<len;k++)found.set((r+k)+','+c,{r:r+k,c})}return [...found.values()]}
+function settleCandy(){let matches=findMatches(),rounds=0;while(matches.length&&rounds++<20){candyScore+=matches.length*10;matches.forEach(p=>candyBoard[p.r][p.c]=-1);for(let c=0;c<8;c++){let vals=[];for(let r=7;r>=0;r--)if(candyBoard[r][c]!==-1)vals.push(candyBoard[r][c]);while(vals.length<8)vals.push(randomCandy());for(let r=7;r>=0;r--)candyBoard[r][c]=vals[7-r]}matches=findMatches()} }
+function drawCandy(){let c=document.getElementById('canvas'),x=c.getContext('2d');let grad=x.createLinearGradient(0,0,600,650);grad.addColorStop(0,'#ff3191');grad.addColorStop(1,'#35116f');x.fillStyle=grad;x.fillRect(0,0,600,650);x.textAlign='center';x.fillStyle='white';x.font='bold 32px Arial';x.fillText('🍬 CANDY CRUSH',300,43);x.font='bold 22px Arial';x.fillText('SCORE: '+candyScore,145,95);x.fillText('MOVES: '+moves,455,95);for(let r=0;r<8;r++)for(let col=0;col<8;col++){let px=40+col*65,py=125+r*61;x.fillStyle=selected&&selected.r===r&&selected.c===col?'#ffe66b':'rgba(255,255,255,.19)';x.beginPath();x.roundRect(px,py,59,56,10);x.fill();x.font='31px Arial';x.fillStyle='#fff';x.fillText(candyTypes[candyBoard[r][col]],px+29.5,py+39)}x.font='17px Arial';x.fillText(candyOver?'GAME OVER - PRESS RESTART':'SWAP NEIGHBORING CANDIES',300,630)}
+function candyTap(e){if(paused||candyOver)return;let rect=e.target.getBoundingClientRect(),col=Math.floor(((e.clientX-rect.left)*600/rect.width-40)/65),r=Math.floor(((e.clientY-rect.top)*650/rect.height-125)/61);if(r<0||r>=8||col<0||col>=8)return;if(!selected){selected={r,c:col};drawCandy();return}let first=selected;selected=null;if(Math.abs(first.r-r)+Math.abs(first.c-col)!==1){selected={r,c:col};drawCandy();return}let temp=candyBoard[r][col];candyBoard[r][col]=candyBoard[first.r][first.c];candyBoard[first.r][first.c]=temp;if(!findMatches().length){temp=candyBoard[r][col];candyBoard[r][col]=candyBoard[first.r][first.c];candyBoard[first.r][first.c]=temp;beep(170,.1);drawCandy();updateMessage('No match - try another swap');return}moves--;settleCandy();beep(650,.15);drawCandy();updateMessage('Candy matched!');if(moves<=0){candyOver=true;drawCandy();updateMessage('Game Over! Final score: '+candyScore)}}
+function action(){if(current<0||paused)return;turn++;let msg='',points=10;switch(current){case 1:msg='Carrom striker shot!';points=5;break;case 2:msg='Jump! Coins collected!';break;case 3:msg='Engine acceleration!';points=15;break;case 4:points=Math.ceil(Math.random()*6);msg='Dice rolled '+points;break;case 5:msg='Runner jumped!';break;case 6:points=[0,1,2,4,6][Math.floor(Math.random()*5)];msg=points+' Runs!';break;case 7:points=20;msg='Nitro speed boost!';break;case 8:msg='Mission complete!';points=15;break;case 9:msg='Block cleared!';break}score+=points;beep(350+Math.random()*450);if(turn%5===0){msg+=' ⭐ Great streak!';beep(800,.2)}draw();updateMessage(msg)}
+document.getElementById('canvas').addEventListener('pointerdown',e=>{if(current===0)candyTap(e);else action()});
+</script>
+</body> <div style="text-align:center;padding:20px">
+  <a href="temple-run-ns-play-hub.html"
+  style="display:inline-block;background:#e63946;color:white;padding:16px 25px;border-radius:15px;text-decoration:none;font-size:20px;font-weight:bold">
+  🌴 PLAY TEMPLE RUNNER 🎮
+  </a>
+</div>
+</html>
