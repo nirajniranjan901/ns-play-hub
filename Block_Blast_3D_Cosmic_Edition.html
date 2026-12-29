@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Block Blast 3D - Cosmic Edition</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --gold-light: #ffe78a;
+      --gold-mid: #f5b942;
+      --gold-dark: #b97d10;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Fredoka', 'Inter', sans-serif;
+      background: #0d0824;
+      color: #fff;
+    }
+
+    /* Cosmic Rainbow Nebula Background */
+    .cosmic-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 18% 22%, rgba(0, 212, 255, 0.28) 0%, transparent 45%),
+        radial-gradient(circle at 82% 28%, rgba(217, 70, 239, 0.32) 0%, transparent 48%),
+        radial-gradient(circle at 50% 60%, rgba(99, 102, 241, 0.24) 0%, transparent 55%),
+        radial-gradient(circle at 75% 88%, rgba(20, 184, 166, 0.28) 0%, transparent 45%),
+        radial-gradient(circle at 20% 85%, rgba(168, 85, 247, 0.30) 0%, transparent 48%),
+        linear-gradient(155deg, #0b0720 0%, #1c1045 35%, #162447 68%, #0a1128 100%);
+      overflow: hidden;
+    }
+
+    .rainbow-arc {
+      position: absolute;
+      top: -120px;
+      left: 50%;
+      transform: translateX(-50%) rotate(-8deg);
+      width: 140vw;
+      max-width: 900px;
+      height: 340px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, transparent 48%, rgba(255, 0, 128, 0.16) 56%, rgba(255, 215, 0, 0.14) 64%, rgba(0, 230, 255, 0.16) 72%, rgba(168, 85, 247, 0.12) 80%, transparent 88%);
+      filter: blur(18px);
+      pointer-events: none;
+    }
+
+    .stars-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .star {
+      position: absolute;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
+      animation: twinkle var(--dur, 3s) ease-in-out infinite alternate;
+      opacity: var(--op, 0.7);
+    }
+
+    @keyframes twinkle {
+      0% { transform: scale(0.7); opacity: 0.25; }
+      100% { transform: scale(1.25); opacity: 1; }
+    }
+
+    .floating-crystal {
+      position: absolute;
+      pointer-events: none;
+      filter: drop-shadow(0 0 12px rgba(165, 243, 252, 0.55));
+      animation: floatCrystal var(--fdur, 7s) ease-in-out infinite alternate;
+      opacity: 0.72;
+    }
+
+    @keyframes floatCrystal {
+      0% { transform: translateY(0px) rotate(var(--rot, 0deg)); }
+      100% { transform: translateY(-16px) rotate(calc(var(--rot, 0deg) + 12deg)); }
+    }
+
+    /* Main Layout */
+    .game-shell {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      height: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 10px 12px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* 3D Logo */
+    .logo-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 0.92;
+      margin-top: 2px;
+      position: relative;
+    }
+
+    .logo-crown {
+      width: 34px;
+      height: 22px;
+      margin-bottom: -4px;
+      filter: drop-shadow(0 2px 6px rgba(255, 204, 0, 0.8));
+      animation: crownBob 3s ease-in-out infinite alternate;
+    }
+
+    @keyframes crownBob {
+      from { transform: translateY(0) rotate(-3deg); }
+      to { transform: translateY(-3px) rotate(3deg); }
+    }
+
+    .logo-text {
+      font-size: clamp(1.75rem, 6.5vw, 2.35rem);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      display: flex;
+      gap: 2px;
+      filter: drop-shadow(0 4px 0 rgba(20, 12, 50, 0.9)) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.45));
+    }
+
+    .logo-letter {
+      display: inline-block;
+      -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.85);
+      paint-order: stroke fill;
+      text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+    }
+
+    /* Header HUD */
+    .hud-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 4px 0 6px;
+    }
+
+    .score-pill {
+      flex: 1;
+      background: linear-gradient(180deg, rgba(44, 58, 120, 0.78) 0%, rgba(22, 28, 66, 0.86) 100%);
+      border: 2px solid transparent;
+      background-clip: padding-box;
+      position: relative;
+      border-radius: 999px;
+      padding: 6px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .score-pill::before {
+      content: "";
+      position: absolute;
+      inset: -2px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--gold-light), var(--gold-mid), var(--gold-dark), var(--gold-light));
+      z-index: -1;
+    }
+
+    .combo-badge {
+      min-width: 72px;
+      padding: 5px 10px;
+      border-radius: 16px;
+      background: radial-gradient(circle at 50% 35%, #ffeb3b 0%, #ff9800 55%, #e65100 100%);
+      border: 2px solid #fff3b0;
+      box-shadow: 0 0 18px rgba(255, 145, 0, 0.75), 0 4px 10px rgba(0, 0, 0, 0.45);
+      text-align: center;
+      transform: scale(0.95);
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease;
+    }
+
+    .combo-badge.active {
+      animation: comboPulse 0.45s ease;
+    }
+
+    @keyframes comboPulse {
+      0% { transform: scale(0.8); }
+      50% { transform: scale(1.22); }
+      100% { transform: scale(1); }
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, rgba(130, 145, 215, 0.45), rgba(45, 52, 105, 0.78));
+      border: 1.5px solid rgba(255, 231, 138, 0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.45);
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.15s ease;
+      backdrop-filter: blur(8px);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.9);
+    }
+
+    /* Frosted Glass 8x8 Board */
+    .board-frame {
+      position: relative;
+      width: min(92vw, 412px, 50vh);
+      aspect-ratio: 1 / 1;
+      padding: 8px;
+      border-radius: 22px;
+      background: linear-gradient(145deg, rgba(190, 220, 255, 0.26), rgba(90, 70, 180, 0.28));
+      border: 2.5px solid rgba(195, 225, 255, 0.65);
+      box-shadow:
+        0 18px 42px rgba(0, 0, 0, 0.55),
+        0 0 28px rgba(124, 58, 237, 0.35),
+        inset 0 2px 6px rgba(255, 255, 255, 0.35),
+        inset 0 -3px 10px rgba(10, 12, 35, 0.55);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .board-grid {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      gap: 4px;
+      background: rgba(14, 18, 48, 0.68);
+      padding: 5px;
+      border-radius: 15px;
+      box-shadow: inset 0 4px 14px rgba(0, 0, 0, 0.65);
+    }
+
+    .cell {
+      position: relative;
+      border-radius: 7px;
+      background: linear-gradient(180deg, rgba(35, 42, 92, 0.72) 0%, rgba(22, 26, 64, 0.85) 100%);
+      border: 1px solid rgba(140, 165, 255, 0.14);
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45);
+      transition: transform 0.12s ease, background 0.12s ease;
+    }
+
+    .cell.preview-valid {
+      transform: scale(0.97);
+    }
+
+    .cell.preview-valid::after {
+      content: "";
+      position: absolute;
+      inset: 1px;
+      border-radius: 6px;
+      background: var(--preview-color, rgba(255, 235, 130, 0.48));
+      border: 1.5px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 0 10px var(--preview-color, rgba(255, 235, 130, 0.7));
+      opacity: 0.78;
+    }
+
+    /* Glossy 3D Gem Blocks */
+    .gem-tile {
+      position: absolute;
+      inset: 0;
+      border-radius: 7px;
+      box-shadow:
+        inset 0 2px 2px rgba(255, 255, 255, 0.68),
+        inset 0 -3px 5px rgba(0, 0, 0, 0.42),
+        0 3px 6px rgba(0, 0, 0, 0.4);
+      overflow: hidden;
+      animation: tilePop 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* Inner Crystal Bevel Facet */
+    .gem-tile::before {
+      content: "";
+      position: absolute;
+      inset: 3px;
+      border-radius: 4px;
+      border: 1.5px solid rgba(255, 255, 255, 0.42);
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0.04) 48%, rgba(0, 0, 0, 0.16) 100%);
+    }
+
+    /* Glossy Top-Left Specular Shine */
+    .gem-tile::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 3px;
+      right: 3px;
+      height: 36%;
+      border-radius: 4px 4px 8px 8px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.08) 100%);
+      pointer-events: none;
+    }
+
+    @keyframes tilePop {
+      0% { transform: scale(0.5); opacity: 0.4; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .gem-tile.clearing {
+      animation: gemBlast 0.38s ease-out forwards;
+      z-index: 20;
+    }
+
+    @keyframes gemBlast {
+      0% { transform: scale(1); filter: brightness(1.2); opacity: 1; }
+      35% { transform: scale(1.22); filter: brightness(2.6) saturate(0.4); background: #fff4b8; opacity: 1; }
+      100% { transform: scale(0.15) rotate(22deg); filter: brightness(3); opacity: 0; }
+    }
+
+    /* Color Themes for 3D Gems */
+    .gem-red {
+      background: linear-gradient(145deg, #ff6b81 0%, #ef233c 48%, #9b0c22 100%);
+    }
+    .gem-blue {
+      background: linear-gradient(145deg, #56ccf2 0%, #2563eb 50%, #10328a 100%);
+    }
+    .gem-green {
+      background: linear-gradient(145deg, #74f28e 0%, #16a34a 50%, #0b5d2a 100%);
+    }
+    .gem-yellow {
+      background: linear-gradient(145deg, #fff07c 0%, #f59e0b 52%, #a85507 100%);
+    }
+    .gem-purple {
+      background: linear-gradient(145deg, #e082ff 0%, #9333ea 50%, #52128c 100%);
+    }
+    .gem-pink {
+      background: linear-gradient(145deg, #ff8ec7 0%, #ec4899 50%, #9d174d 100%);
+    }
+
+    /* Effects Overlay */
+    .fx-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 40;
+      overflow: visible;
+    }
+
+    .blast-beam {
+      position: absolute;
+      background: linear-gradient(90deg, transparent, #fff7c2, #ffd043, #fff7c2, transparent);
+      box-shadow: 0 0 22px 6px rgba(255, 208, 67, 0.85);
+      border-radius: 999px;
+      animation: beamFlash 0.42s ease-out forwards;
+    }
+
+    @keyframes beamFlash {
+      0% { opacity: 0; transform: scale(0.85); }
+      25% { opacity: 1; transform: scale(1.02); }
+      100% { opacity: 0; transform: scale(1.08); }
+    }
+
+    .score-popup {
+      position: absolute;
+      font-weight: 700;
+      font-size: 1.45rem;
+      color: #fff6b8;
+      text-shadow:
+        0 2px 0 #b45309,
+        0 0 14px rgba(255, 196, 0, 0.95),
+        0 4px 10px rgba(0, 0, 0, 0.7);
+      white-space: nowrap;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      animation: popupFloat 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      z-index: 50;
+    }
+
+    @keyframes popupFloat {
+      0% { opacity: 0; transform: translate(-50%, -20%) scale(0.5); }
+      22% { opacity: 1; transform: translate(-50%, -65%) scale(1.25); }
+      75% { opacity: 1; transform: translate(-50%, -115%) scale(1.05); }
+      100% { opacity: 0; transform: translate(-50%, -155%) scale(0.95); }
+    }
+
+    .spark-particle {
+      position: absolute;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      pointer-events: none;
+      animation: sparkFly 0.62s ease-out forwards;
+    }
+
+    @keyframes sparkFly {
+      0% { opacity: 1; transform: translate(0, 0) scale(1); }
+      100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.1); }
+    }
+
+    /* Bottom 3-Slot Frosted Glass Dock/Tray */
+    .tray-container {
+      width: min(94vw, 424px);
+      height: 112px;
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 20px;
+      background: linear-gradient(180deg, rgba(180, 210, 255, 0.22) 0%, rgba(75, 90, 155, 0.28) 100%);
+      border: 2px solid rgba(255, 224, 130, 0.65);
+      box-shadow:
+        0 12px 30px rgba(0, 0, 0, 0.5),
+        inset 0 2px 4px rgba(255, 255, 255, 0.35),
+        inset 0 -3px 8px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      align-items: center;
+    }
+
+    .tray-slot {
+      height: 100%;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      cursor: grab;
+      touch-action: none;
+      transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .tray-slot:active {
+      cursor: grabbing;
+    }
+
+    .tray-slot.selected {
+      background: rgba(255, 225, 115, 0.18);
+      box-shadow: inset 0 0 0 2px rgba(255, 225, 115, 0.85), 0 0 14px rgba(255, 200, 50, 0.45);
+      transform: scale(1.04);
+    }
+
+    .tray-slot.empty {
+      pointer-events: none;
+    }
+
+    .piece-mini {
+      display: grid;
+      gap: 3px;
+      pointer-events: none;
+      transition: transform 0.15s ease;
+    }
+
+    .mini-cell {
+      width: 18px;
+      height: 18px;
+      position: relative;
+      border-radius: 4px;
+    }
+
+    /* Floating Drag Ghost */
+    #drag-ghost {
+      position: fixed;
+      pointer-events: none;
+      z-index: 999;
+      display: none;
+      transform: translate(-50%, -115%);
+      filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.55));
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(8, 5, 24, 0.72);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+      animation: fadeIn 0.22s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 340px;
+      background: linear-gradient(160deg, rgba(44, 34, 102, 0.94), rgba(20, 26, 68, 0.96));
+      border: 2.5px solid #ffd56b;
+      border-radius: 26px;
+      padding: 24px 20px;
+      text-align: center;
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.65), 0 0 30px rgba(168, 85, 247, 0.4);
+    }
+
+    .btn-gold {
+      background: linear-gradient(180deg, #ffe785 0%, #f59e0b 58%, #b45309 100%);
+      color: #2c1500;
+      font-weight: 800;
+      border: 2px solid #fff5c0;
+      border-radius: 999px;
+      padding: 12px 28px;
+      font-size: 1.05rem;
+      letter-spacing: 0.03em;
+      box-shadow: 0 8px 20px rgba(245, 158, 11, 0.45), inset 0 2px 2px rgba(255, 255, 255, 0.75);
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .btn-gold:active {
+      transform: scale(0.95);
+    }
+  </style>
+</head>
+<body>
+  <!-- Cosmic Nebula Background -->
+  <div class="cosmic-bg">
+    <div class="rainbow-arc"></div>
+    <div class="stars-layer" id="stars-layer"></div>
+    <!-- Floating Decorative 3D Crystals -->
+    <svg class="floating-crystal" style="top:14%; left:5%; width:38px; --rot:-18deg; --fdur:6.5s;" viewBox="0 0 40 60">
+      <polygon points="20,2 37,20 26,58 8,50 4,18" fill="url(#c1)" stroke="#e0f2fe" stroke-width="1.2"/>
+      <polygon points="20,2 26,58 18,24" fill="rgba(255,255,255,0.35)"/>
+      <defs>
+        <linearGradient id="c1" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#67e8f9"/><stop offset="50%" stop-color="#6366f1"/><stop offset="100%" stop-color="#ec4899"/>
+        </linearGradient>
+      </defs>
+    </svg>
+    <svg class="floating-crystal" style="top:20%; right:5%; width:34px; --rot:14deg; --fdur:8s;" viewBox="0 0 40 60">
+      <polygon points="20,2 36,24 22,58 4,28" fill="url(#c2)" stroke="#fae8ff" stroke-width="1.2"/>
+      <polygon points="20,2 22,58 14,24" fill="rgba(255,255,255,0.32)"/>
+      <defs>
+        <linearGradient id="c2" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#f0abfc"/><stop offset="60%" stop-color="#a855f7"/><stop offset="100%" stop-color="#3b82f6"/>
+        </linearGradient>
+      </defs>
+    </svg>
+    <svg class="floating-crystal" style="bottom:20%; left:4%; width:26px; --rot:-25deg; --fdur:7.2s;" viewBox="0 0 40 60">
+      <polygon points="20,2 36,22 24,58 5,32" fill="url(#c3)" stroke="#fef08a" stroke-width="1.2"/>
+      <defs>
+        <linearGradient id="c3" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#fde047"/><stop offset="100%" stop-color="#f97316"/>
+        </linearGradient>
+      </defs>
+    </svg>
+  </div>
+
+  <!-- Main Game Shell -->
+  <div class="game-shell">
+    <!-- Top Logo -->
+    <div class="logo-wrap">
+      <svg class="logo-crown" viewBox="0 0 48 32" fill="none">
+        <path d="M4 26L8 8L18 17L24 4L30 17L40 8L44 26H4Z" fill="url(#crownGrad)" stroke="#fff5c2" stroke-width="2" stroke-linejoin="round"/>
+        <circle cx="8" cy="7" r="2.6" fill="#fff099"/>
+        <circle cx="24" cy="3.5" r="3" fill="#fff6bf"/>
+        <circle cx="40" cy="7" r="2.6" fill="#fff099"/>
+        <rect x="6" y="25" width="36" height="4" rx="2" fill="#f59e0b" stroke="#fff5c2" stroke-width="1"/>
+        <defs>
+          <linearGradient id="crownGrad" x1="24" y1="4" x2="24" y2="26" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#fff08a"/><stop offset="0.55" stop-color="#f5b942"/><stop offset="1" stop-color="#b45309"/>
+          </linearGradient>
+        </defs>
+      </svg>
+      <div class="logo-text">
+        <span class="logo-letter" style="color:#facc15;">B</span>
+        <span class="logo-letter" style="color:#38bdf8;">L</span>
+        <span class="logo-letter" style="color:#fbbf24;">O</span>
+        <span class="logo-letter" style="color:#4ade80;">C</span>
+        <span class="logo-letter" style="color:#f472b6;">K</span>
+      </div>
+      <div class="logo-text" style="font-size: clamp(1.3rem, 5vw, 1.75rem); margin-top: -2px;">
+        <span class="logo-letter" style="color:#f472b6;">B</span>
+        <span class="logo-letter" style="color:#60a5fa;">L</span>
+        <span class="logo-letter" style="color:#fb923c;">A</span>
+        <span class="logo-letter" style="color:#facc15;">S</span>
+        <span class="logo-letter" style="color:#c084fc;">T</span>
+      </div>
+    </div>
+
+    <!-- Header Score / Combo / Icons -->
+    <div class="hud-row">
+      <button class="icon-btn" id="btn-mute" aria-label="Toggle Sound" title="Sound On/Off">
+        <svg id="icon-sound-on" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <svg id="icon-sound-off" class="hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+      </button>
+
+      <div class="score-pill">
+        <div class="text-sm sm:text-base font-extrabold tracking-wide leading-tight">
+          <span class="text-sky-100">SCORE:</span>
+          <span id="score-val" class="text-amber-300 ml-1">0</span>
+        </div>
+        <div class="text-[11px] font-bold text-indigo-200 tracking-wider leading-tight">
+          BEST: <span id="best-val" class="text-yellow-200">0</span>
+        </div>
+      </div>
+
+      <div class="combo-badge opacity-85" id="combo-badge">
+        <div class="text-[9px] font-extrabold text-amber-950 uppercase leading-none">Combo</div>
+        <div class="text-base font-black text-white leading-none drop-shadow" id="combo-val">x1</div>
+      </div>
+
+      <button class="icon-btn" id="btn-pause" aria-label="Pause" title="Pause">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+          <rect x="6" y="4" width="4.5" height="16" rx="1.5"></rect>
+          <rect x="13.5" y="4" width="4.5" height="16" rx="1.5"></rect>
+        </svg>
+      </button>
+    </div>
+
+    <!-- 8x8 Frosted Glass Game Board -->
+    <div class="board-frame" id="board-frame">
+      <div class="board-grid" id="board-grid"></div>
+      <div class="fx-layer" id="fx-layer"></div>
+    </div>
+
+    <!-- Bottom 3-Slot Frosted Glass Tray -->
+    <div class="tray-container" id="tray-container">
+      <div class="tray-slot" data-slot="0"></div>
+      <div class="tray-slot" data-slot="1"></div>
+      <div class="tray-slot" data-slot="2"></div>
+    </div>
+  </div>
+
+  <!-- Floating Drag Ghost -->
+  <div id="drag-ghost"></div>
+
+  <!-- Pause Modal -->
+  <div class="modal-backdrop" id="pause-modal">
+    <div class="modal-card">
+      <h2 class="text-2xl font-extrabold text-amber-300 mb-2">PAUSED</h2>
+      <p class="text-indigo-100 text-sm mb-6">Take a breath and come back to crush more gems!</p>
+      <div class="flex flex-col gap-3">
+        <button class="btn-gold w-full" id="btn-resume">RESUME</button>
+        <button class="py-2.5 rounded-full font-bold text-indigo-100 bg-white/10 border border-white/25 hover:bg-white/20 transition" id="btn-restart-pause">RESTART</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div class="modal-backdrop" id="gameover-modal">
+    <div class="modal-card">
+      <div class="text-4xl mb-2">💎</div>
+      <h2 class="text-2xl font-extrabold text-amber-300 mb-1">GAME OVER</h2>
+      <p class="text-indigo-200 text-xs mb-4 uppercase tracking-widest">No more moves left</p>
+      <div class="bg-black/30 rounded-2xl p-4 mb-5 border border-white/15">
+        <div class="text-xs text-indigo-200 uppercase">Final Score</div>
+        <div class="text-3xl font-black text-yellow-300" id="go-score">0</div>
+        <div class="text-xs text-emerald-300 font-bold mt-1" id="go-best-wrap">BEST: <span id="go-best">0</span></div>
+      </div>
+      <button class="btn-gold w-full" id="btn-restart-go">PLAY AGAIN</button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* -----------------------------
+         Constants & Polyomino Shapes
+      ----------------------------- */
+      const GRID_SIZE = 8;
+      const STORAGE_KEY = "block_blast_3d_cosmic_best_v1";
+
+      const COLORS = [
+        { name: "red",    preview: "rgba(239, 35, 60, 0.55)",   spark: "#ff6b81" },
+        { name: "blue",   preview: "rgba(37, 99, 235, 0.58)",   spark: "#60a5fa" },
+        { name: "green",  preview: "rgba(22, 163, 74, 0.55)",   spark: "#4ade80" },
+        { name: "yellow", preview: "rgba(245, 158, 11, 0.58)",  spark: "#fde047" },
+        { name: "purple", preview: "rgba(147, 51, 234, 0.58)",  spark: "#d8b4fe" },
+        { name: "pink",   preview: "rgba(236, 72, 153, 0.58)",  spark: "#f9a8d4" }
+      ];
+
+      // Balanced set of classic Block Blast shapes
+      const SHAPES = [
+        [[1]],                                 // 1x1
+        [[1, 1]],                              // 1x2
+        [[1], [1]],                            // 2x1
+        [[1, 1, 1]],                           // 1x3
+        [[1], [1], [1]],                       // 3x1
+        [[1, 1, 1, 1]],                        // 1x4
+        [[1], [1], [1], [1]],                  // 4x1
+        [[1, 1, 1, 1, 1]],                     // 1x5
+        [[1], [1], [1], [1], [1]],             // 5x1
+        [[1, 1], [1, 1]],                      // 2x2 square
+        [[1, 1, 1], [1, 1, 1], [1, 1, 1]],     // 3x3 square
+        [[1, 0], [1, 1]],                      // small L
+        [[0, 1], [1, 1]],
+        [[1, 1], [1, 0]],
+        [[1, 1], [0, 1]],
+        [[1, 0, 0], [1, 1, 1]],                // L shape
+        [[0, 0, 1], [1, 1, 1]],
+        [[1, 1, 1], [1, 0, 0]],
+        [[1, 1, 1], [0, 0, 1]],
+        [[0, 1, 0], [1, 1, 1]],                // T shape
+        [[1, 1, 1], [0, 1, 0]],
+        [[1, 0], [1, 1], [1, 0]],
+        [[0, 1], [1, 1], [0, 1]],
+        [[1, 1, 0], [0, 1, 1]],                // Z/S shapes
+        [[0, 1, 1], [1, 1, 0]]
+      ];
+
+      /* -----------------------------
+         Audio Engine (Web Audio API)
+      ----------------------------- */
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+        }
+        ensure() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+          }
+        }
+        tone(freq, type, duration, gainVal = 0.14, slideTo = null) {
+          if (this.muted) return;
+          this.ensure();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+          gain.gain.setValueAtTime(gainVal, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        }
+        playPick() { this.tone(420, "sine", 0.08, 0.1, 620); }
+        playPlace() {
+          this.tone(240, "triangle", 0.1, 0.16, 150);
+          setTimeout(() => this.tone(520, "sine", 0.08, 0.08, 700), 30);
+        }
+        playBlast(combo) {
+          const base = 360 + Math.min(combo, 6) * 70;
+          [0, 1, 2, 3].forEach((i) => {
+            setTimeout(() => {
+              this.tone(base + i * 110, "triangle", 0.22, 0.13, base + i * 160);
+            }, i * 45);
+          });
+        }
+        playGameOver() {
+          [320, 270, 220, 160].forEach((f, i) => {
+            setTimeout(() => this.tone(f, "sawtooth", 0.28, 0.09, f * 0.85), i * 130);
+          });
+        }
+      }
+
+      const sound = new SoundEngine();
+
+      /* -----------------------------
+         Game State
+      ----------------------------- */
+      let board = [];
+      let tray = [null, null, null];
+      let score = 0;
+      let bestScore = parseInt(localStorage.getItem(STORAGE_KEY) || "0", 10) || 0;
+      let combo = 0;
+      let selectedSlot = null;
+      let draggingSlot = null;
+      let hoverPos = null;
+      let isPaused = false;
+      let isGameOver = false;
+
+      // DOM refs
+      const boardGrid = document.getElementById("board-grid");
+      const fxLayer = document.getElementById("fx-layer");
+      const traySlots = Array.from(document.querySelectorAll(".tray-slot"));
+      const dragGhost = document.getElementById("drag-ghost");
+      const scoreEl = document.getElementById("score-val");
+      const bestEl = document.getElementById("best-val");
+      const comboBadge = document.getElementById("combo-badge");
+      const comboEl = document.getElementById("combo-val");
+      const pauseModal = document.getElementById("pause-modal");
+      const goModal = document.getElementById("gameover-modal");
+      const goScoreEl = document.getElementById("go-score");
+      const goBestEl = document.getElementById("go-best");
+
+      const cellEls = [];
+
+      /* -----------------------------
+         Initialize Stars Background
+      ----------------------------- */
+      function initStars() {
+        const layer = document.getElementById("stars-layer");
+        for (let i = 0; i < 48; i++) {
+          const s = document.createElement("div");
+          s.className = "star";
+          const size = Math.random() * 2.6 + 1.2;
+          s.style.width = `${size}px`;
+          s.style.height = `${size}px`;
+          s.style.left = `${Math.random() * 100}%`;
+          s.style.top = `${Math.random() * 100}%`;
+          s.style.setProperty("--dur", `${2.2 + Math.random() * 3.5}s`);
+          s.style.setProperty("--op", `${0.35 + Math.random() * 0.65}`);
+          s.style.animationDelay = `${Math.random() * 3}s`;
+          layer.appendChild(s);
+        }
+      }
+
+      /* -----------------------------
+         Board Creation & Rendering
+      ----------------------------- */
+      function buildBoardDOM() {
+        boardGrid.innerHTML = "";
+        cellEls.length = 0;
+        for (let r = 0; r < GRID_SIZE; r++) {
+          const rowArr = [];
+          for (let c = 0; c < GRID_SIZE; c++) {
+            const cell = document.createElement("div");
+            cell.className = "cell";
+            cell.dataset.r = r;
+            cell.dataset.c = c;
+            cell.addEventListener("click", () => handleCellClick(r, c));
+            boardGrid.appendChild(cell);
+            rowArr.push(cell);
+          }
+          cellEls.push(rowArr);
+        }
+      }
+
+      function renderBoard() {
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            const cell = cellEls[r][c];
+            const val = board[r][c];
+            const existing = cell.querySelector(".gem-tile");
+            if (val) {
+              if (!existing || !existing.classList.contains(`gem-${val.name}`)) {
+                cell.innerHTML = `<div class="gem-tile gem-${val.name}"></div>`;
+              }
+            } else if (existing && !existing.classList.contains("clearing")) {
+              cell.innerHTML = "";
+            }
+          }
+        }
+      }
+
+      function clearPreview() {
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            cellEls[r][c].classList.remove("preview-valid");
+            cellEls[r][c].style.removeProperty("--preview-color");
+          }
+        }
+      }
+
+      function showPreview(piece, startR, startC) {
+        clearPreview();
+        if (!piece || !canPlace(piece.matrix, startR, startC)) return;
+        const m = piece.matrix;
+        for (let r = 0; r < m.length; r++) {
+          for (let c = 0; c < m[0].length; c++) {
+            if (m[r][c]) {
+              const cell = cellEls[startR + r][startC + c];
+              cell.classList.add("preview-valid");
+              cell.style.setProperty("--preview-color", piece.color.preview);
+            }
+          }
+        }
+      }
+
+      /* -----------------------------
+         Tray & Piece Logic
+      ----------------------------- */
+      function randomPiece() {
+        const matrix = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+        const color = COLORS[Math.floor(Math.random() * COLORS.length)];
+        return { matrix, color };
+      }
+
+      function refillTray() {
+        tray = [randomPiece(), randomPiece(), randomPiece()];
+        renderTray();
+      }
+
+      function renderTray() {
+        traySlots.forEach((slotEl, idx) => {
+          slotEl.innerHTML = "";
+          slotEl.classList.toggle("selected", selectedSlot === idx);
+          const piece = tray[idx];
+          if (!piece) {
+            slotEl.classList.add("empty");
+            return;
+          }
+          slotEl.classList.remove("empty");
+          const rows = piece.matrix.length;
+          const cols = piece.matrix[0].length;
+          const mini = document.createElement("div");
+          mini.className = "piece-mini";
+          mini.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+          mini.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+
+          // Scale down slightly for large 5-cell or 3x3 pieces
+          const maxDim = Math.max(rows, cols);
+          const cellSize = maxDim >= 5 ? 14 : maxDim === 4 ? 16 : 19;
+
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              const mc = document.createElement("div");
+              mc.className = "mini-cell";
+              mc.style.width = `${cellSize}px`;
+              mc.style.height = `${cellSize}px`;
+              if (piece.matrix[r][c]) {
+                const gem = document.createElement("div");
+                gem.className = `gem-tile gem-${piece.color.name}`;
+                gem.style.borderRadius = "4px";
+                mc.appendChild(gem);
+              }
+              mini.appendChild(mc);
+            }
+          }
+          slotEl.appendChild(mini);
+        });
+      }
+
+      function canPlace(matrix, startR, startC) {
+        for (let r = 0; r < matrix.length; r++) {
+          for (let c = 0; c < matrix[0].length; c++) {
+            if (matrix[r][c]) {
+              const nr = startR + r;
+              const nc = startC + c;
+              if (nr < 0 || nr >= GRID_SIZE || nc < 0 || nc >= GRID_SIZE) return false;
+              if (board[nr][nc] !== null) return false;
+            }
+          }
+        }
+        return true;
+      }
+
+      function canAnyPieceFit() {
+        for (let i = 0; i < tray.length; i++) {
+          const p = tray[i];
+          if (!p) continue;
+          for (let r = 0; r < GRID_SIZE; r++) {
+            for (let c = 0; c < GRID_SIZE; c++) {
+              if (canPlace(p.matrix, r, c)) return true;
+            }
+          }
+        }
+        return false;
+      }
+
+      /* -----------------------------
+         Placement, Line Clear & FX
+      ----------------------------- */
+      function placePiece(slotIdx, startR, startC) {
+        const piece = tray[slotIdx];
+        if (!piece || !canPlace(piece.matrix, startR, startC)) return false;
+
+        let placedCount = 0;
+        for (let r = 0; r < piece.matrix.length; r++) {
+          for (let c = 0; c < piece.matrix[0].length; c++) {
+            if (piece.matrix[r][c]) {
+              board[startR + r][startC + c] = piece.color;
+              placedCount++;
+            }
+          }
+        }
+
+        tray[slotIdx] = null;
+        selectedSlot = null;
+        clearPreview();
+        renderBoard();
+        renderTray();
+
+        // Base placement points
+        addScore(placedCount * 10);
+        sound.playPlace();
+
+        // Check completed rows & columns
+        const fullRows = [];
+        const fullCols = [];
+        for (let r = 0; r < GRID_SIZE; r++) {
+          if (board[r].every((cell) => cell !== null)) fullRows.push(r);
+        }
+        for (let c = 0; c < GRID_SIZE; c++) {
+          let full = true;
+          for (let r = 0; r < GRID_SIZE; r++) {
+            if (board[r][c] === null) { full = false; break; }
+          }
+          if (full) fullCols.push(c);
+        }
+
+        const totalLines = fullRows.length + fullCols.length;
+        if (totalLines > 0) {
+          combo++;
+          const blastPoints = totalLines * 200 * combo + (totalLines > 1 ? 250 * totalLines : 0);
+          addScore(blastPoints);
+          updateComboUI(true);
+          sound.playBlast(combo);
+          triggerBlastFX(fullRows, fullCols, blastPoints);
+
+          // Remove cleared cells from board state
+          fullRows.forEach((r) => {
+            for (let c = 0; c < GRID_SIZE; c++) {
+              animateCellClear(r, c);
+              board[r][c] = null;
+            }
+          });
+          fullCols.forEach((c) => {
+            for (let r = 0; r < GRID_SIZE; r++) {
+              animateCellClear(r, c);
+              board[r][c] = null;
+            }
+          });
+
+          setTimeout(() => renderBoard(), 390);
+        } else {
+          combo = 0;
+          updateComboUI(false);
+        }
+
+        // Refill tray when empty
+        if (tray.every((p) => p === null)) {
+          setTimeout(() => {
+            refillTray();
+            checkGameOver();
+          }, totalLines > 0 ? 220 : 60);
+        } else {
+          setTimeout(() => checkGameOver(), totalLines > 0 ? 410 : 60);
+        }
+
+        return true;
+      }
+
+      function animateCellClear(r, c) {
+        const cell = cellEls[r][c];
+        const gem = cell.querySelector(".gem-tile");
+        if (gem) {
+          gem.classList.add("clearing");
+          spawnSparks(cell, board[r][c] ? board[r][c].spark : "#ffe066");
+        }
+      }
+
+      function spawnSparks(cellEl, color) {
+        const gridRect = fxLayer.getBoundingClientRect();
+        const rect = cellEl.getBoundingClientRect();
+        const cx = rect.left - gridRect.left + rect.width / 2;
+        const cy = rect.top - gridRect.top + rect.height / 2;
+
+        for (let i = 0; i < 6; i++) {
+          const sp = document.createElement("div");
+          sp.className = "spark-particle";
+          sp.style.left = `${cx}px`;
+          sp.style.top = `${cy}px`;
+          sp.style.background = i % 2 === 0 ? "#fff3a1" : color;
+          sp.style.boxShadow = `0 0 8px ${sp.style.background}`;
+          const angle = Math.random() * Math.PI * 2;
+          const dist = 26 + Math.random() * 44;
+          sp.style.setProperty("--dx", `${Math.cos(angle) * dist}px`);
+          sp.style.setProperty("--dy", `${Math.sin(angle) * dist}px`);
+          fxLayer.appendChild(sp);
+          setTimeout(() => sp.remove(), 650);
+        }
+      }
+
+      function triggerBlastFX(fullRows, fullCols, points) {
+        const fxRect = fxLayer.getBoundingClientRect();
+
+        fullRows.forEach((r) => {
+          const rect = cellEls[r][0].getBoundingClientRect();
+          const beam = document.createElement("div");
+          beam.className = "blast-beam";
+          beam.style.left = "6px";
+          beam.style.right = "6px";
+          beam.style.height = `${rect.height * 0.65}px`;
+          beam.style.top = `${rect.top - fxRect.top + rect.height * 0.17}px`;
+          fxLayer.appendChild(beam);
+          setTimeout(() => beam.remove(), 450);
+        });
+
+        fullCols.forEach((c) => {
+          const rect = cellEls[0][c].getBoundingClientRect();
+          const beam = document.createElement("div");
+          beam.className = "blast-beam";
+          beam.style.top = "6px";
+          beam.style.bottom = "6px";
+          beam.style.width = `${rect.width * 0.65}px`;
+          beam.style.left = `${rect.left - fxRect.left + rect.width * 0.17}px`;
+          fxLayer.appendChild(beam);
+          setTimeout(() => beam.remove(), 450);
+        });
+
+        // Floating golden score popup
+        const pop = document.createElement("div");
+        pop.className = "score-popup";
+        const label = fullRows.length + fullCols.length >= 2 || combo >= 2
+          ? `+${points} BLAST!`
+          : `+${points}`;
+        pop.textContent = label;
+        const centerR = fullRows.length ? fullRows[0] : 3;
+        const centerC = fullCols.length ? fullCols[0] : 3;
+        const cRect = cellEls[centerR][centerC].getBoundingClientRect();
+        pop.style.left = `${cRect.left - fxRect.left + cRect.width / 2}px`;
+        pop.style.top = `${cRect.top - fxRect.top + cRect.height / 2}px`;
+        fxLayer.appendChild(pop);
+        setTimeout(() => pop.remove(), 980);
+      }
+
+      function addScore(pts) {
+        score += pts;
+        scoreEl.textContent = score.toLocaleString();
+        if (score > bestScore) {
+          bestScore = score;
+          bestEl.textContent = bestScore.toLocaleString();
+          try {
+            localStorage.setItem(STORAGE_KEY, String(bestScore));
+          } catch (e) {}
+        }
+      }
+
+      function updateComboUI(animate) {
+        comboEl.textContent = `x${Math.max(1, combo)}`;
+        comboBadge.classList.toggle("opacity-85", combo <= 1);
+        if (animate && combo >= 1) {
+          comboBadge.classList.remove("active");
+          void comboBadge.offsetWidth;
+          comboBadge.classList.add("active");
+        }
+      }
+
+      function checkGameOver() {
+        if (!canAnyPieceFit()) {
+          isGameOver = true;
+          sound.playGameOver();
+          goScoreEl.textContent = score.toLocaleString();
+          goBestEl.textContent = bestScore.toLocaleString();
+          goModal.classList.add("show");
+        }
+      }
+
+      /* -----------------------------
+         Drag & Drop + Click Fallback
+      ----------------------------- */
+      function buildDragGhost(piece) {
+        const boardRect = boardGrid.getBoundingClientRect();
+        const cellPx = (boardRect.width - 10 - 4 * (GRID_SIZE - 1)) / GRID_SIZE;
+        const rows = piece.matrix.length;
+        const cols = piece.matrix[0].length;
+        dragGhost.innerHTML = "";
+        dragGhost.style.display = "grid";
+        dragGhost.style.gap = "4px";
+        dragGhost.style.gridTemplateRows = `repeat(${rows}, ${cellPx}px)`;
+        dragGhost.style.gridTemplateColumns = `repeat(${cols}, ${cellPx}px)`;
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const box = document.createElement("div");
+            box.style.position = "relative";
+            box.style.width = `${cellPx}px`;
+            box.style.height = `${cellPx}px`;
+            if (piece.matrix[r][c]) {
+              const g = document.createElement("div");
+              g.className = `gem-tile gem-${piece.color.name}`;
+              box.appendChild(g);
+            }
+            dragGhost.appendChild(box);
+          }
+        }
+      }
+
+      function getGridCoordFromGhost(clientX, clientY, piece) {
+        const rect = boardGrid.getBoundingClientRect();
+        const ghostRect = dragGhost.getBoundingClientRect();
+        const cellStep = (rect.width - 10) / GRID_SIZE;
+
+        // Calculate top-left of the ghost relative to board
+        const relX = ghostRect.left - rect.left - 5 + cellStep * 0.45;
+        const relY = ghostRect.top - rect.top - 5 + cellStep * 0.45;
+
+        const c = Math.floor(relX / cellStep);
+        const r = Math.floor(relY / cellStep);
+        if (r >= 0 && r < GRID_SIZE && c >= 0 && c < GRID_SIZE) {
+          return { r, c };
+        }
+        return null;
+      }
+
+      function startDrag(slotIdx, e) {
+        if (isPaused || isGameOver) return;
+        const piece = tray[slotIdx];
+        if (!piece) return;
+
+        sound.playPick();
+        draggingSlot = slotIdx;
+        selectedSlot = slotIdx;
+        renderTray();
+
+        const pt = e.touches ? e.touches[0] : e;
+        buildDragGhost(piece);
+        moveDragGhost(pt.clientX, pt.clientY, piece);
+      }
+
+      function moveDragGhost(x, y, piece) {
+        dragGhost.style.left = `${x}px`;
+        dragGhost.style.top = `${y}px`;
+        const coord = getGridCoordFromGhost(x, y, piece);
+        if (coord && canPlace(piece.matrix, coord.r, coord.c)) {
+          hoverPos = coord;
+          showPreview(piece, coord.r, coord.c);
+        } else {
+          hoverPos = null;
+          clearPreview();
+        }
+      }
+
+      function endDrag() {
+        if (draggingSlot === null) return;
+        const slotIdx = draggingSlot;
+        draggingSlot = null;
+        dragGhost.style.display = "none";
+
+        if (hoverPos) {
+          placePiece(slotIdx, hoverPos.r, hoverPos.c);
+          hoverPos = null;
+        } else {
+          clearPreview();
+        }
+      }
+
+      function handleCellClick(r, c) {
+        if (isPaused || isGameOver || selectedSlot === null) return;
+        if (tray[selectedSlot] && canPlace(tray[selectedSlot].matrix, r, c)) {
+          placePiece(selectedSlot, r, c);
+        }
+      }
+
+      // Bind pointer events for tray slots
+      traySlots.forEach((slotEl, idx) => {
+        slotEl.addEventListener("mousedown", (e) => {
+          e.preventDefault();
+          startDrag(idx, e);
+        });
+        slotEl.addEventListener("touchstart", (e) => {
+          e.preventDefault();
+          startDrag(idx, e);
+        }, { passive: false });
+      });
+
+      window.addEventListener("mousemove", (e) => {
+        if (draggingSlot === null) return;
+        const piece = tray[draggingSlot];
+        if (piece) moveDragGhost(e.clientX, e.clientY, piece);
+      });
+
+      window.addEventListener("touchmove", (e) => {
+        if (draggingSlot === null) return;
+        e.preventDefault();
+        const pt = e.touches[0];
+        const piece = tray[draggingSlot];
+        if (piece) moveDragGhost(pt.clientX, pt.clientY, piece);
+      }, { passive: false });
+
+      window.addEventListener("mouseup", endDrag);
+      window.addEventListener("touchend", endDrag);
+
+      /* -----------------------------
+         Controls & Initialization
+      ----------------------------- */
+      document.getElementById("btn-mute").addEventListener("click", () => {
+        sound.muted = !sound.muted;
+        document.getElementById("icon-sound-on").classList.toggle("hidden", sound.muted);
+        document.getElementById("icon-sound-off").classList.toggle("hidden", !sound.muted);
+      });
+
+      document.getElementById("btn-pause").addEventListener("click", () => {
+        if (isGameOver) return;
+        isPaused = true;
+        pauseModal.classList.add("show");
+      });
+
+      document.getElementById("btn-resume").addEventListener("click", () => {
+        isPaused = false;
+        pauseModal.classList.remove("show");
+      });
+
+      document.getElementById("btn-restart-pause").addEventListener("click", () => {
+        pauseModal.classList.remove("show");
+        resetGame();
+      });
+
+      document.getElementById("btn-restart-go").addEventListener("click", () => {
+        goModal.classList.remove("show");
+        resetGame();
+      });
+
+      function resetGame() {
+        board = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
+        score = 0;
+        combo = 0;
+        selectedSlot = null;
+        draggingSlot = null;
+        hoverPos = null;
+        isPaused = false;
+        isGameOver = false;
+        scoreEl.textContent = "0";
+        bestEl.textContent = bestScore.toLocaleString();
+        updateComboUI(false);
+        clearPreview();
+        renderBoard();
+        refillTray();
+      }
+
+      // Boot game
+      window.addEventListener("load", () => {
+        initStars();
+        buildBoardDOM();
+        resetGame();
+      });
+    })();
+  </script>
+</body>
+</html>
