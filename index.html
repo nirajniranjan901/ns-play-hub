@@ -24,7 +24,25 @@ function toggleSound(){sound=!sound;document.getElementById('message').innerText
 function toggleMusic(){music=!music;if(music)startMusic();else stopMusic();document.getElementById('message').innerText=music?'Music ON':'Music OFF'}
 function stopMusic(){if(musicTimer)clearInterval(musicTimer);musicTimer=null}
 function startMusic(){stopMusic();if(!music)return;audio();let notes=[220,262,330,294,392,330,262,196],n=0;musicTimer=setInterval(()=>{if(!ctx||!music)return;let o=ctx.createOscillator(),v=ctx.createGain();o.type='sine';o.frequency.value=notes[n++%notes.length];v.gain.value=.012;o.connect(v);v.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.20)},360)}
-function openGame(i){current=i;score=0;turn=0;paused=false;home.style.display='none';document.getElementById('screen').style.display='block';document.getElementById('title').innerText=games[i].icon+' '+games[i].name;if(i===0){newCandyBoard();document.getElementById('hint').innerText='Tap one candy, then tap a neighboring candy to swap. Match 3 or more!'}else{document.getElementById('hint').innerText='Tap the game area to try this mini-game demo.';draw()}if(music)startMusic();updateMessage('Game ready!')}
+function openGame(i){
+if(games[i].url){
+window.location.href=games[i].url;
+return;
+}
+current=i;score=0;turn=0;paused=false;
+home.style.display='none';
+document.getElementById('screen').style.display='block';
+document.getElementById('title').innerText=games[i].icon+' '+games[i].name;
+if(i===0){
+newCandyBoard();
+document.getElementById('hint').innerText='Tap one candy, then tap a neighboring candy to swap. Match 3 or more!';
+}else{
+document.getElementById('hint').innerText='Tap the game area to try this mini-game demo.';
+draw();
+}
+if(music)startMusic();
+updateMessage('Game ready!');
+}
 function homePage(){stopMusic();current=-1;document.getElementById('screen').style.display='none';home.style.display='grid'}
 function updateMessage(t){document.getElementById('message').innerText=t+' | Score: '+(current===0?candyScore:score)}
 function pauseGame(){paused=!paused;updateMessage(paused?'Game Paused':'Game Resumed')}
