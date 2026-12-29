@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>SHADOW STRIKE 3D | NS PLAY HUB</title>
+<style>
+:root{--cyan:#55e7e0;--gold:#ffc66e;--ink:#07111d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07111d;color:#f4fbff;font-family:Inter,system-ui,Arial,sans-serif;touch-action:none}
+canvas{display:block;width:100vw;height:100vh}
+#topbar{position:fixed;z-index:3;top:0;left:0;right:0;padding:13px 15px;display:flex;justify-content:space-between;align-items:center;background:linear-gradient(#050c16e8,transparent);pointer-events:none}
+.brand{font-size:13px;font-weight:1000;letter-spacing:2px}.brand span{color:var(--cyan)}
+.statrow{display:flex;gap:7px}.stat{font-size:11px;font-weight:900;padding:7px 10px;border:1px solid #ffffff28;border-radius:12px;background:#071522c9;backdrop-filter:blur(8px)}
+#tip{position:fixed;z-index:3;top:61px;left:50%;transform:translateX(-50%);padding:8px 12px;border-radius:12px;background:#061522d9;border:1px solid #4b8390;color:#d9faff;font-size:11px;font-weight:800;white-space:nowrap}
+#controls{position:fixed;z-index:4;left:0;right:0;bottom:17px;padding:0 18px;display:flex;align-items:end;justify-content:space-between;pointer-events:none}
+#joy{width:116px;height:116px;border-radius:50%;border:1px solid #9cf8f0a0;background:radial-gradient(circle,#24556ac9,#0b1b2bd9);box-shadow:0 8px 28px #0008,inset 0 0 20px #5de9e52b;position:relative;pointer-events:auto;touch-action:none}
+#knob{position:absolute;left:34px;top:34px;width:46px;height:46px;border-radius:50%;background:linear-gradient(145deg,#c9ffff,#29a7b9);border:2px solid #eaffff;box-shadow:0 5px 14px #0008}
+#attack{pointer-events:auto;width:82px;height:82px;border:1px solid #ffe2a3;border-radius:50%;color:#291405;font-weight:1000;font-size:12px;background:radial-gradient(circle at 30% 25%,#fff0b7,#f5a13d 58%,#a94a1b);box-shadow:0 7px 0 #783311,0 12px 25px #0009;text-shadow:0 1px #fff7}
+#attack:active{transform:translateY(4px);box-shadow:0 3px 0 #783311}
+.screen{position:fixed;z-index:8;inset:0;display:flex;align-items:center;justify-content:center;padding:22px;background:radial-gradient(ellipse at 50% 35%,#1b5361 0%,#102c3c 35%,#050c17 100%)}
+.hidden{display:none!important}
+.menuCard{position:relative;width:min(430px,100%);overflow:hidden;text-align:center;padding:26px 22px 22px;border-radius:28px;border:1px solid #8ff8f044;background:linear-gradient(155deg,#153b4beF,#081521f5 70%);box-shadow:0 25px 80px #000b,inset 0 1px #ffffff22}
+.menuCard:before{content:"";position:absolute;width:240px;height:240px;left:50%;top:-135px;transform:translateX(-50%);border-radius:50%;background:#42dce52b;filter:blur(24px)}
+.kicker{position:relative;color:#8df8ee;font-size:10px;font-weight:1000;letter-spacing:4px}
+.hero{position:relative;margin:12px auto 5px;width:144px;height:144px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#3c8992 0%,#123846 53%,#071722 72%);border:1px solid #9ffcf17a;box-shadow:0 0 40px #2fe6dd38,inset 0 0 28px #9ff}
+.hero .assassin{font-size:76px;filter:drop-shadow(0 12px 9px #0009)}
+h1{position:relative;margin:12px 0 3px;font-size:clamp(28px,8vw,39px);font-weight:1000;line-height:1;letter-spacing:1px;text-shadow:0 4px 18px #000}
+h1 em{font-style:normal;color:var(--gold)}
+.subtitle{position:relative;margin:10px auto 18px;max-width:300px;color:#b9d4dc;font-size:13px;line-height:1.5}
+.features{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
+.feature{padding:10px 5px;border-radius:13px;background:#ffffff0a;border:1px solid #ffffff12;font-size:10px;color:#c5e1e8;font-weight:800}
+.feature b{display:block;font-size:19px;margin-bottom:3px}
+.play{position:relative;width:100%;padding:15px;border:0;border-radius:15px;color:#09202a;font-size:16px;font-weight:1000;letter-spacing:1px;background:linear-gradient(100deg,#8bfff0,#43c6d4 50%,#e8c16d);box-shadow:0 6px 0 #1a6570,0 12px 24px #0007}
+.play:active{transform:translateY(3px);box-shadow:0 3px 0 #1a6570}
+.foot{position:relative;margin-top:14px;color:#7294a1;font-size:10px;letter-spacing:1.4px}
+#result .menuCard{padding-top:34px}
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="topbar" class="hidden"><div class="brand">NS <span>PLAY HUB</span> / SHADOW STRIKE</div><div class="statrow"><div class="stat">✦ <b id="score">0</b></div><div class="stat">GUARDS <b id="left">4</b></div><div class="stat">LV <b id="level">1</b></div></div></div>
+<div id="tip" class="hidden">Sneak behind guards • Tap ATTACK nearby</div>
+<div id="controls" class="hidden"><div id="joy"><div id="knob"></div></div><button id="attack">⚔<br>ATTACK</button></div>
+<div id="home" class="screen"><div class="menuCard">
+<div class="kicker">A STEALTH ACTION EXPERIENCE</div>
+<div class="hero"><div class="assassin">🥷</div></div>
+<h1>SHADOW <em>STRIKE</em></h1>
+<div class="subtitle">Move like a shadow. Strike without warning. Clear the compound and become the ultimate assassin.</div>
+<div class="features"><div class="feature"><b>🕹️</b>TOUCH MOVE</div><div class="feature"><b>⚔️</b>STEALTH ATTACK</div><div class="feature"><b>🏆</b>LEVEL UP</div></div>
+<button class="play" id="play">ENTER THE MISSION&nbsp; ▶</button>
+<div class="foot">EXCLUSIVE • NS PLAY HUB</div>
+</div></div>
+<div id="result" class="screen hidden"><div class="menuCard"><div class="kicker">MISSION REPORT</div><div class="hero"><div class="assassin" id="resultIcon">🏆</div></div><h1 id="resultTitle">MISSION CLEAR</h1><div class="subtitle" id="resultText"></div><button class="play" id="again">PLAY AGAIN ▶</button><div class="foot">NS PLAY HUB</div></div></div>
+<script>
+(()=>{
+const cv=document.getElementById('scene'),ctx=cv.getContext('2d'),$=id=>document.getElementById(id);
+let W=innerWidth,H=innerHeight,D=1,active=false,last=0,score=0,level=1,player,guards=[],walls=[],jx=0,jy=0,drag=false;
+function resize(){W=innerWidth;H=innerHeight;D=Math.min(devicePixelRatio||1,2);cv.width=W*D;cv.height=H*D;ctx.setTransform(D,0,0,D,0,0);render()}
+function iso(x,y,z=0){return {x:W/2+(x-y)*.86,y:H*.48+(x+y)*.43-z}}
+function init(){
+ player={x:0,y:5,z:0,angle:0,r:13,alive:true};
+ walls=[[-3,-1,2.4,1.1], [1.4,-2.1,2.2,1],[-1.8,1.1,1.7,.8],[2.4,1.2,1.2,.8]];
+ guards=[];let n=Math.min(3+level,8);
+ for(let i=0;i<n;i++){let x=(i%3-1)*2.6,y=-3+Math.floor(i/3)*1.7;guards.push({x,y,homeX:x,homeY:y,angle:Math.PI/2,alive:true,alert:0,turn:Math.random()*6,range:3.4})}
+ $('score').textContent=score;$('left').textContent=n;$('level').textContent=level;
+}
+function poly(points,fill,stroke){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1.5;ctx.stroke()}}
+function diamond(x,y,rx,ry,fill,stroke){poly([{x:x,y:y-ry},{x:x+rx,y},{x:x,y:y+ry},{x:x-rx,y}],fill,stroke)}
+function block(x,y,wide,deep,height,color){
+ let p=iso(x,y),a=wide*22,b=deep*18,z=height*25;
+ poly([{x:p.x-a,y:p.y},{x:p.x,y:p.y+b},{x:p.x,y:p.y+b-z},{x:p.x-a,y:p.y-z}],shade(color,-25));
+ poly([{x:p.x,y:p.y+b},{x:p.x+a,y:p.y},{x:p.x+a,y:p.y-z},{x:p.x,y:p.y+b-z}],shade(color,-12));
+ poly([{x:p.x-a,y:p.y-z},{x:p.x,y:p.y+b-z},{x:p.x+a,y:p.y-z},{x:p.x,y:p.y-b-z}],color,'#b8e5e64a');
+}
+function shade(hex,amt){let n=parseInt(hex.slice(1),16),r=Math.max(0,Math.min(255,(n>>16)+amt)),g=Math.max(0,Math.min(255,((n>>8)&255)+amt)),b=Math.max(0,Math.min(255,(n&255)+amt));return `rgb(${r},${g},${b})`}
+function actor(x,y,kind,angle,alert=false){
+ let p=iso(x,y),s=kind==='player'?1:0.94;
+ ctx.save();ctx.translate(p.x,p.y);
+ ctx.fillStyle='#0008';ctx.beginPath();ctx.ellipse(0,3,15*s,7*s,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=kind==='player'?'#1ad2c5':(alert?'#f04a4a':'#e8a34e');
+ ctx.beginPath();ctx.ellipse(0,-12*s,10*s,15*s,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=kind==='player'?'#092c3a':'#43242a';ctx.beginPath();ctx.arc(0,-25*s,8*s,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=kind==='player'?'#b5fff7':'#fff0d4';ctx.beginPath();ctx.arc(0,-25*s,5*s,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle=kind==='player'?'#9ffff3':'#ffe1ae';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(5,-13);ctx.lineTo(12*Math.cos(angle),-13+7*Math.sin(angle));ctx.stroke();
+ ctx.restore();
+}
+function render(){
+ ctx.clearRect(0,0,W,H);
+ let sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#102f40');sky.addColorStop(.52,'#173e4b');sky.addColorStop(1,'#071522');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ // perspective floor
+ let center=iso(0,0);ctx.save();ctx.translate(W/2,H*.49);ctx.fillStyle='#183d46';ctx.beginPath();ctx.moveTo(-W*.95,0);ctx.lineTo(0,-H*.62);ctx.lineTo(W*.95,0);ctx.lineTo(0,H*.62);ctx.closePath();ctx.fill();
+ for(let i=-7;i<=7;i++){let p1=iso(i,-7),p2=iso(i,7);ctx.strokeStyle='#9ce6db12';ctx.beginPath();ctx.moveTo(p1.x-W/2,p1.y-H*.49);ctx.lineTo(p2.x-W/2,p2.y-H*.49);ctx.stroke();let q1=iso(-7,i),q2=iso(7,i);ctx.beginPath();ctx.moveTo(q1.x-W/2,q1.y-H*.49);ctx.lineTo(q2.x-W/2,q2.y-H*.49);ctx.stroke()}ctx.restore();
+ // perimeter lights
+ for(let i=-5;i<=5;i++){let p=iso(i,-5.4);ctx.fillStyle='#55e7e0';ctx.shadowBlur=12;ctx.shadowColor='#55e7e0';ctx.fillRect(p.x-2,p.y-30,4,30);ctx.shadowBlur=0}
+ walls.forEach(b=>block(b[0],b[1],b[2],b[3],1.35,'#326078'));
+ // guards and cone
+ guards.forEach(g=>{if(!g.alive)return;let p=iso(g.x,g.y),front=iso(g.x+Math.cos(g.angle)*g.range,g.y+Math.sin(g.angle)*g.range);ctx.fillStyle=g.alert?'#ff47472b':'#ffb44a20';ctx.beginPath();ctx.moveTo(p.x,p.y-20);ctx.lineTo(front.x,front.y-20);ctx.lineTo(p.x+(front.x-p.x)*.7+22,p.y+(front.y-p.y)*.7-20);ctx.closePath();ctx.fill();actor(g.x,g.y,'guard',g.angle,g.alert)});
+ if(player)actor(player.x,player.y,'player',player.angle);
+ // vignette
+ let vg=ctx.createRadialGradient(W/2,H/2,H*.1,W/2,H/2,H*.75);vg.addColorStop(0,'#0000');vg.addColorStop(1,'#0009');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+}
+function update(dt){
+ if(!active||!player.alive)return;
+ let mag=Math.hypot(jx,jy);if(mag>.12){let dx=jx/Math.max(1,mag),dy=jy/Math.max(1,mag);player.angle=Math.atan2(dy,dx);player.x=Math.max(-5,Math.min(5,player.x+dx*2.8*dt));player.y=Math.max(-5,Math.min(5,player.y+dy*2.8*dt))}
+ let caught=false;
+ guards.forEach(g=>{if(!g.alive)return;g.turn+=dt;let dx=player.x-g.x,dy=player.y-g.y,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx),diff=Math.atan2(Math.sin(a-g.angle),Math.cos(a-g.angle));let sees=d<g.range&&Math.abs(diff)<.55;
+ if(sees){g.alert=1;g.angle=a;g.x+=Math.cos(a)*1.2*dt;g.y+=Math.sin(a)*1.2*dt;if(d<.55)caught=true}
+ else{g.alert=0;g.angle+=Math.sin(g.turn*1.3)*dt*.4;g.x+=(g.homeX+Math.sin(g.turn)*.35-g.x)*dt*.45;g.y+=(g.homeY+Math.cos(g.turn*.8)*.3-g.y)*dt*.45}
+ });
+ if(caught){player.alive=false;setTimeout(()=>finish(false),180)}
+}
+function attack(){if(!active||!player.alive)return;let target=null,best=.95;guards.forEach(g=>{if(g.alive){let d=Math.hypot(g.x-player.x,g.y-player.y);if(d<best){best=d;target=g}}});if(!target){$('tip').textContent='Get closer to a guard to strike!';return}target.alive=false;score+=100;$('score').textContent=score;$('left').textContent=guards.filter(g=>g.alive).length;$('tip').textContent='Clean strike! Find the next guard.';if(guards.every(g=>!g.alive))setTimeout(()=>finish(true),350)}
+function finish(win){if(!active)return;active=false;$('result').classList.remove('hidden');$('resultIcon').textContent=win?'🏆':'💥';$('resultTitle').textContent=win?'MISSION CLEAR':'DETECTED';$('resultText').textContent=win?'Compound cleared. Score: '+score:'The guards spotted you. Stay behind them and try again.';$('again').textContent=win?'NEXT MISSION ▶':'RETRY MISSION ↻'}
+function start(){init();active=true;$('home').classList.add('hidden');$('result').classList.add('hidden');['topbar','tip','controls'].forEach(id=>$(id).classList.remove('hidden'));$('tip').textContent='Sneak behind guards • Tap ATTACK nearby';last=performance.now()}
+$('play').onclick=start;$('again').onclick=()=>{if($('resultTitle').textContent==='MISSION CLEAR')level++;start()};$('attack').addEventListener('pointerdown',e=>{e.preventDefault();attack()});
+let joy=$('joy'),knob=$('knob');function move(e){let r=joy.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,m=Math.hypot(x,y),max=37;if(m>max){x=x/m*max;y=y/m*max}jx=x/max;jy=y/max;knob.style.transform=`translate(${x}px,${y}px)`}
+function reset(){drag=false;jx=jy=0;knob.style.transform='translate(0,0)'}
+joy.addEventListener('pointerdown',e=>{drag=true;joy.setPointerCapture(e.pointerId);move(e)});joy.addEventListener('pointermove',e=>{if(drag)move(e)});joy.addEventListener('pointerup',reset);joy.addEventListener('pointercancel',reset);
+function loop(t){let dt=Math.min(.04,(t-last)/1000||0);last=t;update(dt);render();requestAnimationFrame(loop)}
+resize();requestAnimationFrame(loop);addEventListener('resize',resize);
+})();
+</script>
+</body>
+</html>
